@@ -40,7 +40,6 @@ export default function RootLayout({
           content="qn4rogbvi01fydbz5d5fbns9pa1ynn"
         />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link rel="shortcut icon" href="MovenLogo.png" type="image/x-icon" />
       </head>
       <body>
         <ThemeProvider

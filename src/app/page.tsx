@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 import { CloudField } from "@/components/landing/CloudField";
 import { MovenLogo } from "@/components/layout/MovenLogo";
+import { waText } from "@/components/landing/contact";
+import { Plans } from "@/components/landing/Plans";
 import { Reveal } from "@/components/landing/Reveal";
 import { ThemePreview } from "@/components/landing/ThemePreview";
 import {
@@ -39,10 +41,6 @@ export const metadata = {
   description:
     "Alunos, agenda, planos, créditos e confirmação de presença automática pelo WhatsApp. Para academias de dança, luta, funcional, musculação e estúdios.",
 };
-
-// Contato comercial (mesmo telefone do rodapé)
-const WHATSAPP_URL = "https://wa.me/5518997254407";
-const waText = (text: string) => `${WHATSAPP_URL}?text=${encodeURIComponent(text)}`;
 
 const navLinks = [
   { href: "#sistema", label: "Sistema" },
@@ -83,42 +81,6 @@ const steps = [
     desc: "Confirmou, fica verde. Cancelou com antecedência, a vaga abre e o crédito volta.",
   },
 ];
-
-const plans = [
-  {
-    name: "Básico",
-    tagline: "Para organizar a casa",
-    items: [
-      "Alunos e professores",
-      "Planos, pacotes e créditos",
-      "Agenda, lotação e presença",
-      "Painel com indicadores",
-      "Suas cores e sua marca",
-    ],
-  },
-  {
-    name: "Inteligente",
-    tagline: "Tudo do Básico, mais",
-    highlight: true,
-    items: [
-      "Portal do aluno (agenda e cancela sozinho)",
-      "Autocadastro por link",
-      "Regras de cancelamento e estorno",
-      "Histórico completo do aluno",
-    ],
-  },
-  {
-    name: "Automático",
-    tagline: "Tudo do Inteligente, mais",
-    items: [
-      "Confirmação de presença no WhatsApp",
-      "Boas-vindas e aviso de vencimento",
-      "Inbox de mensagens no sistema",
-      "Reenvio automático em caso de falha",
-    ],
-  },
-];
-
 
 function SectionTitle({
   eyebrow,
@@ -391,70 +353,7 @@ export default function LandingPage() {
             />
           </section>
 
-          {/* Planos */}
-          <section id="planos" className="scroll-mt-24 px-5 pb-24">
-            <div className="mx-auto max-w-6xl">
-              <SectionTitle
-                center
-                eyebrow="Planos"
-                title="Comece pelo essencial. Ligue os módulos quando quiser."
-              />
-              <div className="mt-12 grid gap-4 lg:grid-cols-3">
-                {plans.map((p, i) => (
-                  <Reveal key={p.name} delay={i * 90}>
-                    <div
-                      className={`flex h-full flex-col rounded-[28px] p-7 ${
-                        p.highlight
-                          ? "bg-[var(--mv-brand-deep)] text-white ring-1 ring-[var(--mv-brand)] shadow-[0_40px_80px_-30px_var(--mv-brand)]"
-                          : "mv-glass"
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <h3
-                          className={`text-2xl font-extrabold text-white`}
-                        >
-                          {p.name}
-                        </h3>
-                        {p.highlight && (
-                          <span className="rounded-full bg-[var(--mv-accent)] px-2.5 py-1 text-xs font-bold text-white">
-                            Recomendado
-                          </span>
-                        )}
-                      </div>
-                      <p className={`mt-1 text-sm ${p.highlight ? "text-white/65" : ""}`}>{p.tagline}</p>
-                      <p
-                        className={`mt-6 text-3xl font-extrabold text-white`}
-                      >
-                        Sob consulta
-                      </p>
-                      <ul className="mt-6 flex-1 space-y-3">
-                        {p.items.map((it) => (
-                          <li key={it} className="flex gap-2.5 text-sm">
-                            <Check
-                              className={`mt-0.5 h-4 w-4 flex-shrink-0 ${p.highlight ? "text-[var(--mv-accent)]" : "text-[var(--mv-brand)]"}`}
-                            />
-                            <span className={p.highlight ? "text-white/85" : ""}>{it}</span>
-                          </li>
-                        ))}
-                      </ul>
-                      <a
-                        href={waText(`Olá! Quero saber mais sobre o plano ${p.name} do Moven.`)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`mt-8 inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 font-semibold transition-transform hover:-translate-y-0.5 ${
-                          p.highlight
-                            ? "bg-[var(--mv-brand)] text-white"
-                            : "bg-white text-[var(--mv-ink)] ring-1 ring-slate-200"
-                        }`}
-                      >
-                        Falar sobre o {p.name} <ArrowRight className="h-4 w-4" />
-                      </a>
-                    </div>
-                  </Reveal>
-                ))}
-              </div>
-            </div>
-          </section>
+          <Plans />
 
           {/* CTA final */}
           <section id="contato" className="scroll-mt-24 px-3 pb-16 md:px-5 md:pb-24">
