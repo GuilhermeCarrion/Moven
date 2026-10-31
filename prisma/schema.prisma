@@ -85,6 +85,7 @@ model Academy {
   whatsappPhoneNumberId String? @unique
   conversations Conversation[]
   cancelWindowHours Int @default(4) // prazo de cancelamento = momento do débito
+  brandColor String? // cor da academia (#rrggbb); vazio = azul Moven
   classTemplates ClassTemplate[]
   scheduleSlots ScheduleSlot[]
   recurrences Recurrence[]
@@ -204,6 +205,7 @@ model StudentPackage{
   creditsRemaining Int // contador que diminui a cada agendamento
   startedAt DateTime @default(now())
   expiresAt DateTime //calculado no service
+  price Decimal // preço congelado na venda: o faturamento usa este, não o do plano
   status StudentPackageStatus @default(ACTIVE)
 
   createdAt DateTime @default(now())
@@ -229,6 +231,7 @@ model ClassSession {
 
   durationMin Int @default(60) // duração da aula
   minCapacity Int @default(3) // Minimo para aula acontecer
+  restricted Boolean @default(false) // herdado do horário da grade ou marcado na aula avulsa
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -463,6 +466,7 @@ model ScheduleSlot {
   professorId String
   templateId String
   active Boolean @default(true)
+  restricted Boolean @default(false) // aula restrita: some do portal, só a academia inscreve
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

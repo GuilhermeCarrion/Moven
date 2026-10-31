@@ -47,6 +47,7 @@ export class StudentPackageService {
       academyId,
       studentId: data.studentId,
       planId: data.planId,
+      price: plan.price,
       creditsTotal: plan.credits,
       creditsRemaining: plan.credits,
       startedAt,

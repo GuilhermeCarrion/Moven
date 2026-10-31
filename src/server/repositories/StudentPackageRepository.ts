@@ -5,6 +5,7 @@ type CreateStudentPackageData = {
   academyId: string;
   studentId: string;
   planId: string;
+  price: Prisma.Decimal;
   creditsTotal: number;
   creditsRemaining: number;
   startedAt: Date;
