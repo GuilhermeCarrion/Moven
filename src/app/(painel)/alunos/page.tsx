@@ -12,6 +12,7 @@ import { StatTile } from "@/components/ui/stat-tile";
 import {
   useCreateStudent,
   useInactivateStudent,
+  useDeleteStudentPermanently,
   useReactivateStudent,
   useStudents,
   useUpdateStudent,
@@ -24,6 +25,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Trash2,
   UserCheck,
   UserMinus,
   UserX,
@@ -137,6 +139,7 @@ export default function AlunosPage() {
   const create = useCreateStudent();
   const inactivate = useInactivateStudent();
   const reactivate = useReactivateStudent();
+  const deleteForever = useDeleteStudentPermanently();
   const danger = useConfirmAction();
 
   const [creating, setCreating] = useState(false);
@@ -217,14 +220,32 @@ export default function AlunosPage() {
           <UserX className="h-[18px] w-[18px]" />
         </button>
       ) : (
-        <button
-          onClick={() => onReactivate(s)}
-          title="Reativar"
-          aria-label={`Reativar ${s.name}`}
-          className={`${iconBtn} hover:bg-emerald-500/10 hover:text-emerald-600`}
-        >
-          <UserCheck className="h-[18px] w-[18px]" />
-        </button>
+        <>
+          <button
+            onClick={() => onReactivate(s)}
+            title="Reativar"
+            aria-label={`Reativar ${s.name}`}
+            className={`${iconBtn} hover:bg-emerald-500/10 hover:text-emerald-600`}
+          >
+            <UserCheck className="h-[18px] w-[18px]" />
+          </button>
+          <button
+            onClick={() =>
+              danger.confirm({
+                title: "Excluir aluno?",
+                message: `${s.name} será apagado de vez. Só dá pra excluir quem nunca teve pacote nem aula.`,
+                confirmLabel: "Excluir",
+                action: () => deleteForever.mutateAsync(s.id),
+                success: "Aluno excluído",
+              })
+            }
+            title="Excluir"
+            aria-label={`Excluir ${s.name}`}
+            className={`${iconBtn} hover:bg-red-500/10 hover:text-red-600`}
+          >
+            <Trash2 className="h-[18px] w-[18px]" />
+          </button>
+        </>
       )}
     </div>
   );

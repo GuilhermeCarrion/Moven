@@ -28,7 +28,10 @@ export class ProfessorRepository {
 
   async update(
     id: string,
-    data: Partial<ProfessorSchema> & { active?: boolean; deletedAt?: Date | null },
+    data: Partial<ProfessorSchema> & {
+      active?: boolean;
+      deletedAt?: Date | null;
+    },
   ) {
     return await prisma.professor.update({
       where: { id },
@@ -53,5 +56,20 @@ export class ProfessorRepository {
         startAt: { gt: new Date() },
       },
     });
+  }
+
+  // Histórico que impede a exclusão definitiva: aulas dadas ou horário na grade
+  async countHistory(id: string) {
+    const { _count } = await prisma.professor.findUniqueOrThrow({
+      where: { id },
+      select: {
+        _count: { select: { classSession: true, scheduleSlots: true } },
+      },
+    });
+    return _count.classSession + _count.scheduleSlots;
+  }
+
+  async delete(id: string) {
+    return await prisma.professor.delete({ where: { id } });
   }
 }

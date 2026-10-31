@@ -75,4 +75,19 @@ export class StudentService {
 
     return await repository.update(id, { active });
   }
+
+  // Exclusao definitiva: só inativo e sem histórico; quem tem histórico fica inativo.
+  async remove(id: string, academyId: string) {
+    const student = await repository.findById(id, academyId);
+    if (!student) throw new AppError("Aluno não encontrado", 404);
+    if (student.active)
+      throw new AppError("Inative o aluno antes de excluir.", 409);
+    if (await repository.countHistory(id))
+      throw new AppError(
+        "Não é possivel excluir: o aluno já tem pacotes ou aulas no histórico. Ele continua inativo",
+        409,
+      );
+
+    await repository.delete(id);
+  }
 }

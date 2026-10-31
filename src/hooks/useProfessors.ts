@@ -49,3 +49,13 @@ export function useDeleteProfessor() {
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   });
 }
+
+// Exclusão definitiva: a API só aceita inativo e sem histórico (senão devolve o motivo)
+export function useDeleteProfessorPermanently() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiPrivate.delete(`/professors/${id}`, { params: { permanent: 1 } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  });
+}

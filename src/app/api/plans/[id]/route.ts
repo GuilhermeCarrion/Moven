@@ -35,5 +35,8 @@ export async function DELETE(req: Request, { params }: Context) {
   if (error) return error;
 
   const { id } = await params;
-  return await planController.deactivate(id, academyId as string);
+  // ?permanent=1: exclusão definitiva (só desativado e nunca vendido); sem ele, desativa
+  return new URL(req.url).searchParams.has("permanent")
+    ? planController.remove(id, academyId as string)
+    : planController.deactivate(id, academyId as string);
 }

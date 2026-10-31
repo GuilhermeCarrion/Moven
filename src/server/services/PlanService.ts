@@ -45,4 +45,19 @@ export class PlanService {
 
     return await repository.update(id, { active: false });
   }
+
+  // Exclusão definitiva: só plano desativado que nunca foi vendido
+  async remove(id: string, academyId: string) {
+    const plan = await repository.findById(id, academyId);
+    if (!plan) throw new AppError("Plano não encontrado", 404);
+    if (plan.active)
+      throw new AppError("Desative o plano antes de excluir.", 409);
+    if (await repository.countPackages(id))
+      throw new AppError(
+        "Não é possível excluir: este plano já foi vendido. Ele continua desativado.",
+        409,
+      );
+
+    await repository.delete(id);
+  }
 }

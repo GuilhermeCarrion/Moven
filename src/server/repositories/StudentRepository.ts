@@ -77,4 +77,23 @@ export class StudentRepository {
       data,
     });
   }
+
+  // Historico que impede a exclusão definitiva
+  async countHistory(id: string) {
+    const { _count } = await prisma.student.findUniqueOrThrow({
+      where: { id },
+      select: {
+        _count: { select: { studentPackages: true, appointments: true } },
+      },
+    });
+    return _count.studentPackages + _count.appointments;
+  }
+
+  // A agenda fixa é configurações, não historico: sai junto. As conversas do inbox ficam (SetNull no schema)
+  async delete(id: string) {
+    await prisma.$transaction([
+      prisma.recurrence.deleteMany({ where: { studentId: id } }),
+      prisma.student.delete({ where: { id } }),
+    ]);
+  }
 }

@@ -72,4 +72,13 @@ export class StudentController {
       return handleError(error);
     }
   }
+
+  async remove(id: string, academyId: string) {
+    try {
+      await studentService.remove(id, academyId);
+      return NextResponse.json({ message: "Aluno excluído" }, { status: 200 });
+    } catch (error) {
+      return handleError(error);
+    }
+  }
 }

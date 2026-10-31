@@ -10,12 +10,13 @@ import {
   useCreatePlan,
   useDeactivatePlan,
   usePlans,
+  useDeletePlanPermanently,
   useReactivatePlan,
   useUpdatePlan,
 } from "@/hooks/usePlans";
 import { apiError } from "@/lib/apiError";
 import { Plan } from "@/types/models";
-import { CalendarClock, Pencil, Plus, Power, RotateCcw, Ticket } from "lucide-react";
+import { CalendarClock, Pencil, Plus, Power, RotateCcw, Ticket, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -32,6 +33,7 @@ export default function PlanosPage() {
   const create = useCreatePlan();
   const deactivate = useDeactivatePlan();
   const reactivate = useReactivatePlan();
+  const deleteForever = useDeletePlanPermanently();
   const danger = useConfirmAction();
 
   const [creating, setCreating] = useState(false);
@@ -161,14 +163,32 @@ export default function PlanosPage() {
                             <Power className="h-[18px] w-[18px]" />
                           </button>
                         ) : (
-                          <button
-                            onClick={() => onReactivate(p)}
-                            title="Reativar"
-                            aria-label={`Reativar ${p.name}`}
-                            className={`${iconBtn} hover:bg-emerald-500/10 hover:text-emerald-600`}
-                          >
-                            <RotateCcw className="h-[18px] w-[18px]" />
-                          </button>
+                          <>
+                            <button
+                              onClick={() => onReactivate(p)}
+                              title="Reativar"
+                              aria-label={`Reativar ${p.name}`}
+                              className={`${iconBtn} hover:bg-emerald-500/10 hover:text-emerald-600`}
+                            >
+                              <RotateCcw className="h-[18px] w-[18px]" />
+                            </button>
+                            <button
+                              onClick={() =>
+                                danger.confirm({
+                                  title: "Excluir plano?",
+                                  message: `${p.name} será apagado de vez. Só dá pra excluir um plano que nunca foi vendido.`,
+                                  confirmLabel: "Excluir",
+                                  action: () => deleteForever.mutateAsync(p.id),
+                                  success: "Plano excluído",
+                                })
+                              }
+                              title="Excluir"
+                              aria-label={`Excluir ${p.name}`}
+                              className={`${iconBtn} hover:bg-red-500/10 hover:text-red-600`}
+                            >
+                              <Trash2 className="h-[18px] w-[18px]" />
+                            </button>
+                          </>
                         )}
                       </div>
                     </div>

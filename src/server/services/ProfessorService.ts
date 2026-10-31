@@ -69,4 +69,19 @@ export class ProfessorService {
 
     return await repository.softDelete(id);
   }
+
+  // Exclusão definitiva: só inativo, sem aula, sem horário na grade e sem login
+  async remove(id: string, academyId: string) {
+    const professor = await repository.findById(id, academyId, true);
+    if (!professor) throw new AppError("Professor não encontrado", 404);
+    if (professor.active)
+      throw new AppError("Inative o professor antes de excluir.", 409);
+    if (professor.userId || (await repository.countHistory(id)))
+      throw new AppError(
+        "Não é possível excluir: o professor já tem aulas, horários na grade ou acesso ao painel. Ele continua inativo.",
+        409,
+      );
+
+    await repository.delete(id);
+  }
 }

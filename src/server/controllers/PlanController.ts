@@ -18,7 +18,7 @@ export class PlanController {
       const result = await planService.create(parsed.data, academyId);
       return NextResponse.json(result, { status: 201 });
     } catch (error) {
-      handleError(error);
+      return handleError(error);
     }
   }
 
@@ -28,7 +28,7 @@ export class PlanController {
       const plans = await planService.list(academyId, onlyActive);
       return NextResponse.json(plans, { status: 200 });
     } catch (error) {
-      handleError(error);
+      return handleError(error);
     }
   }
 
@@ -37,7 +37,7 @@ export class PlanController {
       const plan = await planService.getById(id, academyId);
       return NextResponse.json(plan, { status: 200 });
     } catch (error) {
-      handleError(error);
+      return handleError(error);
     }
   }
 
@@ -53,7 +53,7 @@ export class PlanController {
       const result = await planService.update(id, parsed.data, academyId);
       return NextResponse.json(result, { status: 200 });
     } catch (error) {
-      handleError(error);
+      return handleError(error);
     }
   }
 
@@ -65,7 +65,16 @@ export class PlanController {
         { status: 200 },
       );
     } catch (error) {
-      handleError(error);
+      return handleError(error);
+    }
+  }
+
+  async remove(id: string, academyId: string) {
+    try {
+      await planService.remove(id, academyId);
+      return NextResponse.json({ message: "Plano excluído" }, { status: 200 });
+    } catch (error) {
+      return handleError(error);
     }
   }
 }

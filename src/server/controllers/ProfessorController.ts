@@ -32,7 +32,10 @@ export class ProfessorController {
 
   async index(academyId: string, includeInactive = false) {
     try {
-      const professors = await professorService.list(academyId, includeInactive);
+      const professors = await professorService.list(
+        academyId,
+        includeInactive,
+      );
       return NextResponse.json(professors, { status: 200 });
     } catch (error) {
       return handleError(error);
@@ -70,6 +73,18 @@ export class ProfessorController {
       await professorService.delete(id, academyId);
       return NextResponse.json(
         { message: "Professor removido" },
+        { status: 200 },
+      );
+    } catch (error) {
+      return handleError(error);
+    }
+  }
+
+  async remove(id: string, academyId: string) {
+    try {
+      await professorService.remove(id, academyId);
+      return NextResponse.json(
+        { message: "Professor excluído" },
         { status: 200 },
       );
     } catch (error) {

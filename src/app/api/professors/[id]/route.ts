@@ -36,5 +36,9 @@ export async function DELETE(req: Request, { params }: Context) {
   if (error) return error;
 
   const { id } = await params;
-  return professorController.delete(id, academyId as string);
+
+  // ?permanent=1: exclusão definitiva (só inativo e sem histórico); sem ele, inativa
+  return new URL(req.url).searchParams.has("permanent")
+    ? professorController.remove(id, academyId as string)
+    : professorController.delete(id, academyId as string);
 }

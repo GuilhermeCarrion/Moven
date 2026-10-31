@@ -36,5 +36,7 @@ export async function DELETE(req: Request, { params }: Context) {
   if (error) return error;
 
   const { id } = await params;
-  return studentController.delete(id, academyId as string);
+  return new URL(req.url).searchParams.has("permanent")
+    ? studentController.remove(id, academyId as string)
+    : studentController.delete(id, academyId as string);
 }

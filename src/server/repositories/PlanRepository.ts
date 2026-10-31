@@ -33,4 +33,12 @@ export class PlanRepository {
   async update(id: string, data: Prisma.PlanUpdateInput) {
     return await prisma.plan.update({ where: { id }, data });
   }
+
+  async countPackages(id: string) {
+    return await prisma.studentPackage.count({ where: { planId: id } });
+  }
+
+  async delete(id: string) {
+    return await prisma.plan.delete({ where: { id } });
+  }
 }

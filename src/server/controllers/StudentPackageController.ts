@@ -19,7 +19,7 @@ export class StudentPackageController {
       const result = await service.assign(parsed.data, academyId);
       return NextResponse.json(result, { status: 201 });
     } catch (error) {
-      handleError(error);
+      return handleError(error);
     }
   }
 
@@ -28,7 +28,7 @@ export class StudentPackageController {
       const packages = await service.listByStudent(studentId, academyId);
       return NextResponse.json(packages, { status: 200 });
     } catch (error) {
-      handleError(error);
+      return handleError(error);
     }
   }
 
@@ -40,7 +40,7 @@ export class StudentPackageController {
         { status: 200 },
       );
     } catch (error) {
-      handleError(error);
+      return handleError(error);
     }
   }
 }

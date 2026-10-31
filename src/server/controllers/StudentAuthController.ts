@@ -52,7 +52,7 @@ export class StudentAuthController {
       const student = await studentAuthService.getProfile(studentId, academyId);
       return NextResponse.json(student, { status: 200 });
     } catch (error) {
-      handleError(error);
+      return handleError(error);
     }
   }
 }

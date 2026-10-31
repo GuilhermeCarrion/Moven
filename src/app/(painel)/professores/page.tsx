@@ -12,13 +12,14 @@ import {
   useCreateProfessor,
   useDeleteProfessor,
   useProfessors,
+  useDeleteProfessorPermanently,
   useReactivateProfessor,
   useUpdateProfessor,
 } from "@/hooks/useProfessors";
 import { apiError } from "@/lib/apiError";
 import { formatCpf, formatPhone } from "@/lib/format";
 import { Professor } from "@/types/models";
-import { GraduationCap, KeyRound, Pencil, Plus, Search, UserCheck, UserRoundX, UserX } from "lucide-react";
+import { GraduationCap, KeyRound, Pencil, Plus, Search, Trash2, UserCheck, UserRoundX, UserX } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -47,6 +48,7 @@ function AccessChip({ p }: { p: Professor }) {
 export default function ProfessoresPage() {
   const { data: all, isLoading } = useProfessors(true);
   const reactivate = useReactivateProfessor();
+  const deleteForever = useDeleteProfessorPermanently();
   const danger = useConfirmAction();
   const create = useCreateProfessor();
   const remove = useDeleteProfessor();
@@ -103,14 +105,32 @@ export default function ProfessoresPage() {
           <UserX className="h-[18px] w-[18px]" />
         </button>
       ) : (
-        <button
-          onClick={() => onReactivate(p)}
-          title="Reativar"
-          aria-label={`Reativar ${p.name}`}
-          className={`${iconBtn} hover:bg-emerald-500/10 hover:text-emerald-600`}
-        >
-          <UserCheck className="h-[18px] w-[18px]" />
-        </button>
+        <>
+          <button
+            onClick={() => onReactivate(p)}
+            title="Reativar"
+            aria-label={`Reativar ${p.name}`}
+            className={`${iconBtn} hover:bg-emerald-500/10 hover:text-emerald-600`}
+          >
+            <UserCheck className="h-[18px] w-[18px]" />
+          </button>
+          <button
+            onClick={() =>
+              danger.confirm({
+                title: "Excluir professor?",
+                message: `${p.name} será apagado de vez. Só dá pra excluir quem nunca deu aula, não está na grade e nunca teve acesso ao painel.`,
+                confirmLabel: "Excluir",
+                action: () => deleteForever.mutateAsync(p.id),
+                success: "Professor excluído",
+              })
+            }
+            title="Excluir"
+            aria-label={`Excluir ${p.name}`}
+            className={`${iconBtn} hover:bg-red-500/10 hover:text-red-600`}
+          >
+            <Trash2 className="h-[18px] w-[18px]" />
+          </button>
+        </>
       )}
     </div>
   );
