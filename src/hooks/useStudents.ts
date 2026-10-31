@@ -47,3 +47,12 @@ export function useInactivateStudent() {
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   });
 }
+
+export function useReactivateStudent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiPrivate.patch(`/students/${id}`, { active: true }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  });
+}

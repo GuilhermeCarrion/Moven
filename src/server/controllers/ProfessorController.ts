@@ -30,9 +30,9 @@ export class ProfessorController {
     }
   }
 
-  async index(academyId: string) {
+  async index(academyId: string, includeInactive = false) {
     try {
-      const professors = await professorService.list(academyId);
+      const professors = await professorService.list(academyId, includeInactive);
       return NextResponse.json(professors, { status: 200 });
     } catch (error) {
       return handleError(error);

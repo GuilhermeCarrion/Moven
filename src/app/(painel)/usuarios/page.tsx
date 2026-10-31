@@ -7,6 +7,7 @@ import { allRoles, UserForm } from "@/components/user/UserForm";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
+import { useConfirmAction } from "@/components/ui/confirm-dialog";
 import { PasswordInput } from "@/components/ui/password-input";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -77,15 +78,23 @@ export default function UsuariosPage() {
   ];
   const filterRole = allRoles.find((r) => r.value === filter);
 
+  const danger = useConfirmAction();
   const toggleActive = (u: SystemUser) =>
-    update.mutate(
-      { id: u.id, data: { active: !u.active } },
-      {
-        onSuccess: () =>
-          toast.success(u.active ? "Usuário inativado" : "Usuário ativado"),
-        onError: (e) => toast.error(apiError(e)),
-      },
-    );
+    u.active
+      ? danger.confirm({
+          title: "Inativar usuário?",
+          message: `${u.name} perde o acesso ao painel na hora. Dá pra ativar de novo depois.`,
+          confirmLabel: "Inativar",
+          action: () => update.mutateAsync({ id: u.id, data: { active: false } }),
+          success: "Usuário inativado",
+        })
+      : update.mutate(
+          { id: u.id, data: { active: true } },
+          {
+            onSuccess: () => toast.success("Usuário ativado"),
+            onError: (e) => toast.error(apiError(e)),
+          },
+        );
 
   const submitReset = () => {
     if (!resetting || newPw.length < 8) return;
@@ -391,6 +400,7 @@ export default function UsuariosPage() {
           </p>
         </form>
       </Modal>
+      {danger.dialog}
     </div>
   );
 }

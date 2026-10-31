@@ -1,0 +1,121 @@
+# Refinamento do MVP — plano e decisões
+
+> Lista de ajustes pós-MVP (nov/2026). Ordem de execução abaixo; cada bloco é anunciado antes
+> (o que é + resultado). **Direto** = implemento no código; **Gabarito** = código no chat + perguntas.
+
+## Regra geral (decidida)
+
+- **Geral x específico:** mudança feita na **grade / configurações** vale para **todas as aulas
+  futuras que ainda não começaram**; aula passada ou acontecendo agora fica como está (histórico).
+  Mudança feita numa **aula específica** (tela de Agendamentos) vale **só para ela**, e uma mudança
+  geral posterior **não sobrescreve** o que foi alterado especificamente (só atualiza as aulas que
+  ainda estão com o valor antigo da grade).
+- **Academia cancelou a AULA = crédito devolvido** para todos, sempre, em qualquer horário.
+- **Cancelar um AGENDAMENTO** (aluno ou recepção, dentro ou fora do prazo) **não estorna**, por
+  segurança. No modelo novo isso já é o natural: antes do prazo o crédito ainda não saiu (sem custo);
+  depois, saiu e não volta.
+- **Histórico nunca some:** excluir só o que nunca foi usado; o resto é inativar/reativar.
+- **Ação perigosa sempre confirma** (cancelar, inativar, desativar, excluir): diálogo próprio
+  (`useConfirmAction` em `components/ui/confirm-dialog.tsx`), nunca `alert`. Se a API recusar
+  (ex.: "possui movimentações"), o motivo aparece dentro do mesmo diálogo. Reativar/ativar não pergunta.
+
+## Ordem
+
+| # | Bloco | Modo | Status |
+|---|---|---|---|
+| 1 | Lote rápido: bug do menu Configurações; reativar e filtro de inativos | Direto | ✅ |
+| 1a | Padrão de confirmação nas ações perigosas (painel e portal) | Direto | ✅ |
+| 1b | Excluir quem não tem histórico (alunos, professores, planos) | Gabarito | ⏳ |
+| 2 | Migração única do schema (cor, aula restrita, preço no pacote) | Gabarito | ⏳ |
+| 3 | Grade | Gabarito + tela direta | ⏳ |
+| 4 | Agendamentos: cancelar e editar uma aula específica | Gabarito | ⏳ |
+| 5 | Aulas restritas | Gabarito | ⏳ |
+| 6 | Acesso de professores | Gabarito | ⏳ |
+| 7 | Cor da academia | Gabarito + design direto | ⏳ |
+| 8 | Dashboard real + filtro mensal | Gabarito + design direto | ⏳ |
+| 9 | Staging: `migrate deploy` + push + teste | — | ⏳ |
+
+## Decisões por bloco
+
+### 1 — Lote rápido ✅
+- Menu "Configurações" estava com `role` (typo) e aparecia para professor → `roles`.
+- Alunos, Professores e Planos: filtro "Mostrar inativos" funcionando e botão **Reativar**.
+- Professores: a API passou a listar inativos só quando pedido (`?inactive=1`); os selects de
+  aula/grade continuam só com ativos. CPF de professor inativo agora avisa "reative-o" em vez de
+  dar erro 500 ao cadastrar de novo.
+
+- Inativos aparecem com transparência nas listas (Alunos, Professores, Planos, Usuários).
+
+### 1a — Confirmação ✅
+- Pergunta antes em: inativar aluno, professor e usuário; desativar plano e horário da grade;
+  cancelar pacote; cancelar agendamento (painel); cancelar aula (portal: Aulas e Minhas Aulas).
+
+### 1b — Excluir
+- Só exclui quem não tem vínculo: aluno sem pacote nem agendamento, professor sem aula nem horário
+  na grade, plano nunca vendido. Com o diálogo de confirmação, o botão pode aparecer para todos: a API
+  recusa quem tem histórico e o motivo aparece no próprio diálogo.
+
+### 2 — Migração única
+- `Academy.brandColor` (cor da academia).
+- `ScheduleSlot.restricted` e `ClassSession.restricted` (aula restrita).
+- `StudentPackage.price` (preço congelado na venda; pacotes antigos copiam o preço atual do plano).
+
+### 3 — Grade
+- Mudar professor/template de um horário → atualiza as aulas futuras dele (regra geral acima).
+  Editar um template → atualiza as aulas futuras daquele template. Capacidade nunca abaixo das
+  reservas de uma aula: bloqueia e lista quais.
+- **Desativar** horário → cancela as aulas futuras dele ("aula cancelada pela academia", crédito
+  devolvido). Agenda fixa dos alunos fica guardada; **reativar** gera as aulas de novo e a
+  recorrência volta a reservar (avulsas não voltam).
+- **Alterar dia/hora:** as aulas futuras do horário antigo são canceladas e as novas geradas. Quem
+  tinha esse horário na agenda fixa **fica sem** (escolhe de novo se quiser).
+- **Excluir** horário só se nunca gerou aula; senão, só desativar.
+- **Ver desativados**: filtro na grade.
+- **Criar em vários dias** de uma vez (ex.: seg a qui 8h). Se algum dia já tem o horário, **não cria
+  nenhum** e explica quais conflitam.
+- **Tela:** formulário **no topo**, não limpa sozinho (botão "Limpar"); grade em **colunas por dia**,
+  cada coluna com a linha do tempo do dia.
+- Corrigir o texto da landing que diz que o crédito sai na hora do agendamento.
+
+### 4 — Agendamentos
+- **Cancelar a aula** (só aquela data, não o horário da grade): cancela todas as reservas, crédito
+  devolvido sempre.
+- **Editar uma aula específica** (professor, nome, duração, capacidade): vale só para ela.
+  Capacidade não pode ficar abaixo das reservas.
+
+### 5 — Aulas restritas
+- Some do portal para todos, menos para quem a academia inscreveu (esse vê, confirma e cancela).
+- Marcável no **horário da grade** (as aulas geradas herdam) e na **aula avulsa**.
+- **Sem recorrência** para experimental: a academia inscreve na aula; aluno avulso entra com plano
+  "Avulsa" já cadastrado.
+
+### 6 — Acesso de professores
+- Criado pela tela de Professores: e-mail + senha inicial definida por quem cria. Sem recuperação
+  ("peça para a academia"). Inativar o professor = perde o acesso.
+- Vê: Início (aulas e disparos; sem faturamento e sem pacotes vencendo), Agendamentos (todas as
+  aulas), Mensagens, Alunos (só consulta) e Perfil.
+- Acesso configurável por permissão: **futuro**.
+
+### 7 — Cor da academia
+- 5 paletas prontas (as da landing) + "Personalizada" (seletor nativo). Prévia em tempo real,
+  sem bloqueio de cor. Vale para painel e portal; logins seguem azul Moven. ADMIN/GESTOR alteram.
+
+### 8 — Dashboard
+- Hoje a dashboard está zerada (não existe `GET /api/dashboard`): construir os dados.
+- Filtro **mensal** (escolha de período fica para o futuro).
+- Faturamento pelo **preço congelado no pacote** (bloco 2). Card de faturamento **só para gestores**.
+- Professor vê aulas e disparos; faturamento e pacotes vencendo ficam só para gestores.
+
+## Pendentes de confirmação
+
+- **Agendamentos antigos** (criados antes da recorrência, quando o crédito saía na hora): hoje, se
+  cancelados antes do prazo, devolvem o crédito — senão o aluno pagaria por uma aula que no modelo
+  novo sairia de graça. Somem sozinhos quando essas aulas passarem. Manter ou tirar?
+
+## Depois (fora desta rodada)
+
+- Recorrência configurada pela academia na ficha do aluno (hoje só o aluno monta a agenda fixa).
+- Janela de cancelamento x confirmação no WhatsApp: a mensagem sai 12h antes; se a academia
+  configurar janela de 12h ou mais, o "Cancelar" pelo WhatsApp chega depois do prazo. Limitar a
+  janela a 11h resolve.
+- Permissões configuráveis por papel.

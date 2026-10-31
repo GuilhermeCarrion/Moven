@@ -4,11 +4,25 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 const KEY = ["professors"];
 
-export function useProfessors() {
+// includeInactive: só a tela de Professores; selects de aula/grade listam só ativos
+export function useProfessors(includeInactive = false) {
   return useQuery({
-    queryKey: KEY,
+    queryKey: [...KEY, includeInactive],
     queryFn: async () =>
-      (await apiPrivate.get<Professor[]>("/professors")).data,
+      (
+        await apiPrivate.get<Professor[]>("/professors", {
+          params: includeInactive ? { inactive: 1 } : undefined,
+        })
+      ).data,
+  });
+}
+
+export function useReactivateProfessor() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiPrivate.patch(`/professors/${id}`, { active: true }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   });
 }
 

@@ -14,6 +14,9 @@ export const professorSchema = z.object({
 
 export type ProfessorSchema = z.infer<typeof professorSchema>;
 
-export const professorUpdateSchema = professorSchema.partial();
+// active só aceita true (reativar); inativar passa pelo DELETE, que checa aulas futuras
+export const professorUpdateSchema = professorSchema
+  .partial()
+  .extend({ active: z.literal(true).optional() });
 
 export type ProfessorUpdateSchema = z.infer<typeof professorUpdateSchema>;

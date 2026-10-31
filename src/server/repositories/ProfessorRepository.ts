@@ -6,26 +6,30 @@ export class ProfessorRepository {
     return await prisma.professor.create({ data });
   }
 
+  // Inclui inativos: o CPF é único na academia mesmo depois de inativar
   async findByCpf(cpf: string, academyId: string) {
     return await prisma.professor.findFirst({
-      where: { cpf, academyId, deletedAt: null },
+      where: { cpf, academyId },
     });
   }
 
-  async findAll(academyId: string) {
+  async findAll(academyId: string, includeInactive = false) {
     return await prisma.professor.findMany({
-      where: { academyId, deletedAt: null },
+      where: { academyId, ...(includeInactive ? {} : { deletedAt: null }) },
       orderBy: { name: "asc" },
     });
   }
 
-  async findById(id: string, academyId: string) {
+  async findById(id: string, academyId: string, includeInactive = false) {
     return await prisma.professor.findUnique({
-      where: { id, academyId, deletedAt: null },
+      where: { id, academyId, ...(includeInactive ? {} : { deletedAt: null }) },
     });
   }
 
-  async update(id: string, data: Partial<ProfessorSchema>) {
+  async update(
+    id: string,
+    data: Partial<ProfessorSchema> & { active?: boolean; deletedAt?: Date | null },
+  ) {
     return await prisma.professor.update({
       where: { id },
       data,

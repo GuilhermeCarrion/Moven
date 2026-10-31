@@ -7,10 +7,12 @@ import { StudentForm } from "@/components/students/StudentForm";
 import { StudentPackages } from "@/components/students/StudentPackages";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { useConfirmAction } from "@/components/ui/confirm-dialog";
 import { StatTile } from "@/components/ui/stat-tile";
 import {
   useCreateStudent,
   useInactivateStudent,
+  useReactivateStudent,
   useStudents,
   useUpdateStudent,
 } from "@/hooks/useStudents";
@@ -134,6 +136,8 @@ export default function AlunosPage() {
   const { data: students, isLoading } = useStudents();
   const create = useCreateStudent();
   const inactivate = useInactivateStudent();
+  const reactivate = useReactivateStudent();
+  const danger = useConfirmAction();
 
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Student | null>(null);
@@ -169,8 +173,16 @@ export default function AlunosPage() {
   const inativos = total - ativos;
 
   const onInactivate = (s: Student) =>
-    inactivate.mutate(s.id, {
-      onSuccess: () => toast.success("Aluno inativado"),
+    danger.confirm({
+      title: "Inativar aluno?",
+      message: `${s.name} sai da lista de ativos e perde o acesso ao portal. Dá pra reativar depois.`,
+      confirmLabel: "Inativar",
+      action: () => inactivate.mutateAsync(s.id),
+      success: "Aluno inativado",
+    });
+  const onReactivate = (s: Student) =>
+    reactivate.mutate(s.id, {
+      onSuccess: () => toast.success("Aluno reativado"),
       onError: (e) => toast.error(apiError(e)),
     });
 
@@ -195,7 +207,7 @@ export default function AlunosPage() {
       >
         <Pencil className="h-[18px] w-[18px]" />
       </button>
-      {s.active && (
+      {s.active ? (
         <button
           onClick={() => onInactivate(s)}
           title="Inativar"
@@ -203,6 +215,15 @@ export default function AlunosPage() {
           className={`${iconBtn} hover:bg-red-500/10 hover:text-red-600`}
         >
           <UserX className="h-[18px] w-[18px]" />
+        </button>
+      ) : (
+        <button
+          onClick={() => onReactivate(s)}
+          title="Reativar"
+          aria-label={`Reativar ${s.name}`}
+          className={`${iconBtn} hover:bg-emerald-500/10 hover:text-emerald-600`}
+        >
+          <UserCheck className="h-[18px] w-[18px]" />
         </button>
       )}
     </div>
@@ -407,6 +428,7 @@ export default function AlunosPage() {
           <StudentPackages studentId={packagesOf.id} studentActive={packagesOf.active} />
         )}
       </Modal>
+      {danger.dialog}
     </div>
   );
 }

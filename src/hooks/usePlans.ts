@@ -41,3 +41,11 @@ export function useDeactivatePlan() {
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   });
 }
+
+export function useReactivatePlan() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => apiPrivate.patch(`/plans/${id}`, { active: true }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  });
+}

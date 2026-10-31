@@ -4,6 +4,7 @@ import { DashCard } from "@/components/dashboard/DashCard";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { selectCls } from "@/components/schedule/ClassSessionForm";
 import { Button } from "@/components/ui/button";
+import { useConfirmAction } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useProfessors } from "@/hooks/useProfessors";
@@ -60,6 +61,7 @@ export default function ConfiguracoesPage() {
   const createTemplate = useCreateTemplate();
   const createSlot = useCreateSlot();
   const updateSlot = useUpdateSlot();
+  const danger = useConfirmAction();
 
   if (isLoading)
     return <p className="py-8 text-center text-[var(--mv-text-soft)]">Carregando...</p>;
@@ -234,7 +236,17 @@ export default function ConfiguracoesPage() {
                         </select>
                         <Button
                           variant="outline"
-                          onClick={() => patchSlot(s.id, { active: !s.active })}
+                          onClick={() =>
+                            s.active
+                              ? danger.confirm({
+                                  title: "Desativar horário?",
+                                  message: `${WEEKDAYS[wd]} ${s.time}: novas aulas deste horário deixam de ser criadas. Dá pra reativar depois.`,
+                                  confirmLabel: "Desativar",
+                                  action: () => updateSlot.mutateAsync({ id: s.id, data: { active: false } }),
+                                  success: "Horário desativado",
+                                })
+                              : patchSlot(s.id, { active: true })
+                          }
                           className="col-start-2 row-start-1 justify-self-end sm:col-start-auto sm:row-start-auto"
                         >
                           {s.active ? "Desativar" : "Reativar"}
@@ -313,6 +325,7 @@ export default function ConfiguracoesPage() {
           </form>
         </DashCard>
       </div>
+      {danger.dialog}
     </div>
   );
 }

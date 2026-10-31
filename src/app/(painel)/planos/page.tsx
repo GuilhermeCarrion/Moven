@@ -5,15 +5,17 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { PlanForm } from "@/components/plans/PlanForm";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { useConfirmAction } from "@/components/ui/confirm-dialog";
 import {
   useCreatePlan,
   useDeactivatePlan,
   usePlans,
+  useReactivatePlan,
   useUpdatePlan,
 } from "@/hooks/usePlans";
 import { apiError } from "@/lib/apiError";
 import { Plan } from "@/types/models";
-import { CalendarClock, Pencil, Plus, Power, Ticket } from "lucide-react";
+import { CalendarClock, Pencil, Plus, Power, RotateCcw, Ticket } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -29,6 +31,8 @@ export default function PlanosPage() {
   const { data: plans, isLoading } = usePlans();
   const create = useCreatePlan();
   const deactivate = useDeactivatePlan();
+  const reactivate = useReactivatePlan();
+  const danger = useConfirmAction();
 
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Plan | null>(null);
@@ -43,8 +47,16 @@ export default function PlanosPage() {
     .sort((a, b) => Number(b.active) - Number(a.active));
 
   const onDeactivate = (p: Plan) =>
-    deactivate.mutate(p.id, {
-      onSuccess: () => toast.success("Plano desativado"),
+    danger.confirm({
+      title: "Desativar plano?",
+      message: `${p.name} sai da venda. Pacotes já vendidos continuam valendo até vencer.`,
+      confirmLabel: "Desativar",
+      action: () => deactivate.mutateAsync(p.id),
+      success: "Plano desativado",
+    });
+  const onReactivate = (p: Plan) =>
+    reactivate.mutate(p.id, {
+      onSuccess: () => toast.success("Plano reativado"),
       onError: (e) => toast.error(apiError(e)),
     });
 
@@ -139,7 +151,7 @@ export default function PlanosPage() {
                         >
                           <Pencil className="h-[18px] w-[18px]" />
                         </button>
-                        {p.active && (
+                        {p.active ? (
                           <button
                             onClick={() => onDeactivate(p)}
                             title="Desativar"
@@ -147,6 +159,15 @@ export default function PlanosPage() {
                             className={`${iconBtn} hover:bg-red-500/10 hover:text-red-600`}
                           >
                             <Power className="h-[18px] w-[18px]" />
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => onReactivate(p)}
+                            title="Reativar"
+                            aria-label={`Reativar ${p.name}`}
+                            className={`${iconBtn} hover:bg-emerald-500/10 hover:text-emerald-600`}
+                          >
+                            <RotateCcw className="h-[18px] w-[18px]" />
                           </button>
                         )}
                       </div>
@@ -223,6 +244,7 @@ export default function PlanosPage() {
           />
         )}
       </Modal>
+      {danger.dialog}
     </div>
   );
 }

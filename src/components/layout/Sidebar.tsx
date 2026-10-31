@@ -43,7 +43,7 @@ const navItems = [
     label: "Configurações",
     href: "/configuracoes",
     icon: Settings,
-    role: ["ADMIN", "GESTOR"],
+    roles: ["ADMIN", "GESTOR"],
   },
 ];
 

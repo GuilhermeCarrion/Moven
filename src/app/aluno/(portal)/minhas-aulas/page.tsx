@@ -16,6 +16,7 @@ import {
 } from "@/components/student/MyCalendar";
 import { ClassHistory, HistoryEvent } from "@/hooks/useStudentHistory";
 import { useAppointmentAction } from "@/hooks/useStudentClasses";
+import { useConfirmAction } from "@/components/ui/confirm-dialog";
 import { apiError } from "@/lib/apiError";
 import { cancelDeadline } from "@/lib/cancelWindow";
 import { useStudentCredits } from "@/hooks/useStudentCredits";
@@ -212,6 +213,7 @@ export default function MinhasAulasPage() {
   const { isLoading, groups, upcoming, history, isUpcoming, gaps } =
     useMyClasses();
   const action = useAppointmentAction();
+  const danger = useConfirmAction();
   const { data: credits } = useStudentCredits();
   const windowH = credits?.cancelWindowHours ?? 4;
   const nowD = new Date();
@@ -288,7 +290,15 @@ export default function MinhasAulasPage() {
           {dl.open && (
             <button
               disabled={busy}
-              onClick={() => onAction(a.id, "cancel")}
+              onClick={() =>
+                danger.confirm({
+                  title: "Cancelar esta aula?",
+                  message: `${g.className} · ${dateTime(g.startAt)}. Não tem custo. Se for da sua agenda fixa, essa data não volta a ser reservada.`,
+                  confirmLabel: "Cancelar aula",
+                  action: () => action.mutateAsync({ id: a.id, action: "cancel" }),
+                  success: "Agendamento cancelado",
+                })
+              }
               className="flex h-12 flex-1 items-center justify-center rounded-xl border border-red-500/30 px-4 font-semibold text-red-600 transition-colors hover:bg-red-500/10 disabled:opacity-60 dark:text-red-300"
             >
               Cancelar
@@ -450,6 +460,7 @@ export default function MinhasAulasPage() {
                 : grouped(history)}
         </div>
       )}
+      {danger.dialog}
     </div>
   );
 }

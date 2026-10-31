@@ -13,15 +13,17 @@ export class ProfessorService {
 
     if (professorExists)
       throw new AppError(
-        "Já existe um professor com este CPF cadastrado nesta unidade",
+        professorExists.active
+          ? "Já existe um professor com este CPF cadastrado nesta unidade"
+          : "Este CPF é de um professor inativo. Reative-o na lista de professores.",
         409,
       );
 
     return await repository.create({ ...data, academyId });
   }
 
-  async list(academyId: string) {
-    return await repository.findAll(academyId);
+  async list(academyId: string, includeInactive = false) {
+    return await repository.findAll(academyId, includeInactive);
   }
 
   async getById(id: string, academyId: string) {
@@ -31,7 +33,9 @@ export class ProfessorService {
   }
 
   async update(id: string, data: ProfessorUpdateSchema, academyId: string) {
-    const professor = await repository.findById(id, academyId);
+    // inativos também: dá pra editar e reativar quem está na lista de inativos
+    const reactivating = data.active === true;
+    const professor = await repository.findById(id, academyId, true);
     if (!professor) throw new AppError("Professor não encontrado", 404);
 
     if (data.cpf && data.cpf !== professor.cpf) {
@@ -43,7 +47,10 @@ export class ProfessorService {
         );
     }
 
-    return await repository.update(id, data);
+    return await repository.update(
+      id,
+      reactivating ? { ...data, deletedAt: null } : data,
+    );
   }
 
   async delete(id: string, academyId: string) {

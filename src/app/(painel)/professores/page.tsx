@@ -6,17 +6,19 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { ProfessorForm } from "@/components/professors/ProfessorForm";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { useConfirmAction } from "@/components/ui/confirm-dialog";
 import { StatTile } from "@/components/ui/stat-tile";
 import {
   useCreateProfessor,
   useDeleteProfessor,
   useProfessors,
+  useReactivateProfessor,
   useUpdateProfessor,
 } from "@/hooks/useProfessors";
 import { apiError } from "@/lib/apiError";
 import { formatCpf, formatPhone } from "@/lib/format";
 import { Professor } from "@/types/models";
-import { GraduationCap, KeyRound, Pencil, Plus, Search, UserRoundX, UserX } from "lucide-react";
+import { GraduationCap, KeyRound, Pencil, Plus, Search, UserCheck, UserRoundX, UserX } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -25,6 +27,12 @@ const iconBtn =
 
 /** Professor com login próprio (vínculo com User) vê o painel. */
 function AccessChip({ p }: { p: Professor }) {
+  if (!p.active)
+    return (
+      <span className="rounded-full bg-slate-500/10 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+        Inativo
+      </span>
+    );
   return p.userId ? (
     <span className="rounded-full bg-[var(--mv-brand-100)] px-2.5 py-1 text-xs font-semibold text-[var(--mv-brand-700)]">
       Acesso ao painel
@@ -37,30 +45,41 @@ function AccessChip({ p }: { p: Professor }) {
 }
 
 export default function ProfessoresPage() {
-  const { data: professors, isLoading } = useProfessors();
+  const { data: all, isLoading } = useProfessors(true);
+  const reactivate = useReactivateProfessor();
+  const danger = useConfirmAction();
   const create = useCreateProfessor();
   const remove = useDeleteProfessor();
 
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Professor | null>(null);
   const [search, setSearch] = useState("");
-  // shortcut: botão só visual; a API ainda não lista inativos — ligar no filtro quando listar
   const [showInactive, setShowInactive] = useState(false);
 
   const update = useUpdateProfessor(editing?.id ?? "");
 
-  const filtered = (professors ?? []).filter((p) => {
-    const q = search.trim().toLowerCase();
-    if (!q) return true;
-    return p.name.toLowerCase().includes(q) || p.cpf.toLowerCase().includes(q);
-  });
+  const professors = (all ?? []).filter((p) => p.active);
+  // ativos primeiro quando os inativos aparecem
+  const q = search.trim().toLowerCase();
+  const filtered = (all ?? [])
+    .filter((p) => showInactive || p.active)
+    .filter((p) => !q || p.name.toLowerCase().includes(q) || p.cpf.includes(q))
+    .sort((a, b) => Number(b.active) - Number(a.active));
 
-  const total = professors?.length ?? 0;
-  const withAccess = (professors ?? []).filter((p) => p.userId).length;
+  const total = professors.length;
+  const withAccess = professors.filter((p) => p.userId).length;
 
   const onInactivate = (p: Professor) =>
-    remove.mutate(p.id, {
-      onSuccess: () => toast.success("Professor inativado"),
+    danger.confirm({
+      title: "Inativar professor?",
+      message: `${p.name} sai da lista de ativos e não pode mais ser escolhido nas aulas. Dá pra reativar depois.`,
+      confirmLabel: "Inativar",
+      action: () => remove.mutateAsync(p.id),
+      success: "Professor inativado",
+    });
+  const onReactivate = (p: Professor) =>
+    reactivate.mutate(p.id, {
+      onSuccess: () => toast.success("Professor reativado"),
       onError: (e) => toast.error(apiError(e)),
     });
 
@@ -74,14 +93,25 @@ export default function ProfessoresPage() {
       >
         <Pencil className="h-[18px] w-[18px]" />
       </button>
-      <button
-        onClick={() => onInactivate(p)}
-        title="Inativar"
-        aria-label={`Inativar ${p.name}`}
-        className={`${iconBtn} hover:bg-red-500/10 hover:text-red-600`}
-      >
-        <UserX className="h-[18px] w-[18px]" />
-      </button>
+      {p.active ? (
+        <button
+          onClick={() => onInactivate(p)}
+          title="Inativar"
+          aria-label={`Inativar ${p.name}`}
+          className={`${iconBtn} hover:bg-red-500/10 hover:text-red-600`}
+        >
+          <UserX className="h-[18px] w-[18px]" />
+        </button>
+      ) : (
+        <button
+          onClick={() => onReactivate(p)}
+          title="Reativar"
+          aria-label={`Reativar ${p.name}`}
+          className={`${iconBtn} hover:bg-emerald-500/10 hover:text-emerald-600`}
+        >
+          <UserCheck className="h-[18px] w-[18px]" />
+        </button>
+      )}
     </div>
   );
 
@@ -177,7 +207,7 @@ export default function ProfessoresPage() {
               </thead>
               <tbody className="divide-y divide-[var(--mv-line)]">
                 {filtered.map((p) => (
-                  <tr key={p.id}>
+                  <tr key={p.id} className={p.active ? "" : "opacity-60"}>
                     <td className="py-3 pr-4">
                       <div className="flex items-center gap-3">
                         {avatar(p)}
@@ -205,7 +235,7 @@ export default function ProfessoresPage() {
         {!empty && (
           <ul className="-mx-1 divide-y divide-[var(--mv-line)] xl:hidden">
             {filtered.map((p) => (
-              <li key={p.id} className="px-1 py-3">
+              <li key={p.id} className={`px-1 py-3 ${p.active ? "" : "opacity-60"}`}>
                 <div className="flex items-center gap-3">
                   {avatar(p)}
                   <div className="min-w-0 flex-1">
@@ -270,6 +300,7 @@ export default function ProfessoresPage() {
           />
         )}
       </Modal>
+      {danger.dialog}
     </div>
   );
 }

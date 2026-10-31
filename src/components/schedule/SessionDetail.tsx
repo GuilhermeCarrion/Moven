@@ -16,6 +16,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { initials } from "../layout/Sidebar";
 import { Button } from "../ui/button";
+import { useConfirmAction } from "@/components/ui/confirm-dialog";
 import { selectCls } from "./ClassSessionForm";
 
 // exportados para a réplica da landing (Recursos › Presença)
@@ -36,6 +37,7 @@ export function SessionDetail({ session }: { session: ClassSession }) {
   const { data: students } = useStudents();
   const book = useBookAppointment();
   const action = useAppointmentAction();
+  const danger = useConfirmAction();
   const setAtt = useSetAttendance();
   const [studentId, setStudentId] = useState("");
 
@@ -167,13 +169,13 @@ export function SessionDetail({ session }: { session: ClassSession }) {
                     title="Cancelar agendamento"
                     aria-label={`Cancelar agendamento de ${name}`}
                     onClick={() =>
-                      action.mutate(
-                        { id: a.id, action: "cancel" },
-                        {
-                          onSuccess: () => toast.success("Agendamento cancelado"),
-                          onError: (e) => toast.error(apiError(e)),
-                        },
-                      )
+                      danger.confirm({
+                        title: "Cancelar agendamento?",
+                        message: `${name} sai desta aula e a vaga é liberada. Se o prazo de cancelamento já passou, o crédito não volta.`,
+                        confirmLabel: "Cancelar agendamento",
+                        action: () => action.mutateAsync({ id: a.id, action: "cancel" }),
+                        success: "Agendamento cancelado",
+                      })
                     }
                     className="ml-auto flex h-9 items-center rounded-lg px-2.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-300"
                   >
@@ -185,6 +187,7 @@ export function SessionDetail({ session }: { session: ClassSession }) {
           })}
         </ul>
       )}
+      {danger.dialog}
     </div>
   );
 }

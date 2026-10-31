@@ -29,7 +29,9 @@ export const studentSchema = z.object({
 });
 
 // PATCH manda só os campos que mudaram -> Tudo opcional.
-export const studentUpdateSchema = studentSchema.partial();
+export const studentUpdateSchema = studentSchema
+  .partial()
+  .extend({ active: z.boolean().optional() });
 
 export type StudentSchema = z.infer<typeof studentSchema>;
 export type StudentUpdateSchema = z.infer<typeof studentUpdateSchema>;

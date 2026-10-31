@@ -23,7 +23,9 @@ export async function GET(req: Request) {
 
   if (error) return error;
 
-  return professorController.index(academyId);
+  // ?inactive=1: só a tela de Professores pede; os selects de aula seguem só com ativos
+  const includeInactive = new URL(req.url).searchParams.has("inactive");
+  return professorController.index(academyId!, includeInactive);
 }
 
 // DELETE - Aplicar mesma regra do POST de authorizeRequest

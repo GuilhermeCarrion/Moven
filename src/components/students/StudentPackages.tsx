@@ -11,6 +11,7 @@ import { StudentPackageStatus } from "@/types/models";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "../ui/button";
+import { useConfirmAction } from "@/components/ui/confirm-dialog";
 
 const statusLabel: Record<StudentPackageStatus, string> = {
   ACTIVE: "Ativo",
@@ -37,6 +38,7 @@ export function StudentPackages({
   const { data: plans } = usePlans(true); // Só planos ativos
   const assign = useAssignPackage();
   const cancel = useCancelPackage(studentId);
+  const danger = useConfirmAction();
   const [planId, setPlanId] = useState("");
 
   const handleAssign = () => {
@@ -95,9 +97,12 @@ export function StudentPackages({
                     variant="destructive"
                     size="sm"
                     onClick={() =>
-                      cancel.mutate(pkg.id, {
-                        onSuccess: () => toast.success("Pacote cancelado"),
-                        onError: (e) => toast.error(apiError(e)),
+                      danger.confirm({
+                        title: "Cancelar pacote?",
+                        message: "Os créditos que sobraram deixam de valer, e as reservas que dependiam deles serão canceladas por falta de crédito.",
+                        confirmLabel: "Cancelar pacote",
+                        action: () => cancel.mutateAsync(pkg.id),
+                        success: "Pacote cancelado",
                       })
                     }
                   >
@@ -138,6 +143,7 @@ export function StudentPackages({
           </div>
         </div>
       )}
+      {danger.dialog}
     </div>
   );
 }

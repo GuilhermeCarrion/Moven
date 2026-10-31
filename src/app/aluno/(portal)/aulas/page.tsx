@@ -2,7 +2,7 @@
 
 import { CloudField } from "@/components/landing/CloudField";
 import { initials } from "@/components/layout/Sidebar";
-import { ConfirmDialog } from "@/components/student/ConfirmDialog";
+import { ConfirmDialog, useConfirmAction } from "@/components/ui/confirm-dialog";
 import { MyCalendar } from "@/components/student/MyCalendar";
 import {
   BookPreview,
@@ -131,6 +131,7 @@ export default function AulasPage() {
   const preview = useBookPreview();
   const book = useBookClass();
   const action = useAppointmentAction();
+  const danger = useConfirmAction();
   // aula a reservar + reservas que podem ceder o crédito (release = a marcada)
   const [displace, setDisplace] = useState<{
     classId: string;
@@ -181,6 +182,15 @@ export default function AulasPage() {
         else doBook(c.id);
       },
       onError: (e) => toast.error(apiError(e)),
+    });
+
+  const askCancel = (c: StudentClass) =>
+    danger.confirm({
+      title: "Cancelar esta aula?",
+      message: `${c.name} · ${dayTime(c.startAt)}. Não tem custo. Se for da sua agenda fixa, essa data não volta a ser reservada.`,
+      confirmLabel: "Cancelar aula",
+      action: () => action.mutateAsync({ id: c.myAppointment!.id, action: "cancel" }),
+      success: "Agendamento cancelado",
     });
 
   const onAction = (id: string, act: "confirm" | "cancel") =>
@@ -545,9 +555,7 @@ export default function AulasPage() {
                             {dl.open && (
                               <button
                                 disabled={busy}
-                                onClick={() =>
-                                  onAction(c.myAppointment!.id, "cancel")
-                                }
+                                onClick={() => askCancel(c)}
                                 className={`${bigBtn} border border-red-500/30 px-4 text-red-600 hover:bg-red-500/10 dark:text-red-300`}
                               >
                                 Cancelar
@@ -564,9 +572,7 @@ export default function AulasPage() {
                             {dl.open && (
                               <button
                                 disabled={busy}
-                                onClick={() =>
-                                  onAction(c.myAppointment!.id, "cancel")
-                                }
+                                onClick={() => askCancel(c)}
                                 className={`${bigBtn} px-4 text-red-600 hover:bg-red-500/10 dark:text-red-300`}
                               >
                                 Cancelar
@@ -621,6 +627,7 @@ export default function AulasPage() {
           </div>
         )}
       </ConfirmDialog>
+      {danger.dialog}
     </div>
   );
 }
