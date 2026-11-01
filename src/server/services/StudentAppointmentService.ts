@@ -21,7 +21,10 @@ const scheduleRepository = new ScheduleRepository();
 
 export class StudentAppointmentService {
   async listDay(studentId: string, academyId: string, from?: Date, to?: Date) {
-    const sessions = await classSessionService.list(academyId, from, to);
+    // aula cancelada some do portal; quem tinha reserva vê o cancelamento em Minhas Aulas
+    const sessions = (
+      await classSessionService.list(academyId, from, to)
+    ).filter((s) => s.status !== "CANCELLED");
 
     const mine = await appointmentRepository.findActiveByStudentInSessions(
       studentId,

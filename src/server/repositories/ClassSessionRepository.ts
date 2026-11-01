@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { ClassSessionSchema } from "@/schemas/classSession.schema";
-import { AppointmentStatus, Prisma } from "@prisma/client";
+import { AppointmentStatus, ClassSessionStatus, Prisma } from "@prisma/client";
 
 export class ClassSessionRepository {
   async create(data: ClassSessionSchema & { academyId: string }) {
@@ -93,6 +93,48 @@ export class ClassSessionRepository {
     return await prisma.classSession.update({
       where: { id },
       data,
+    });
+  }
+
+  // Aulas que ainda não começaram: é só nelas que uma mudança geral vale (passado é histórico)
+  async listFuture(where: Prisma.ClassSessionWhereInput) {
+    return await prisma.classSession.findMany({
+      where: { ...where, status: "OPEN", startAt: { gt: new Date() } },
+      select: {
+        id: true,
+        startAt: true,
+        _count: { select: { appointments: true } }, // qualquer status: se tem, é historico
+        appointments: {
+          where: {
+            status: {
+              in: [AppointmentStatus.BOOKED, AppointmentStatus.CONFIRMED],
+            },
+          },
+          select: { id: true },
+        },
+      },
+      orderBy: { startAt: "asc" },
+    });
+  }
+
+  async updateFuture(
+    where: Prisma.ClassSessionWhereInput,
+    data: Prisma.ClassSessionUncheckedUpdateManyInput,
+  ) {
+    return await prisma.classSession.updateMany({
+      where: { ...where, status: "OPEN", startAt: { gt: new Date() } },
+      data,
+    });
+  }
+
+  async deleteMany(ids: string[]) {
+    return await prisma.classSession.deleteMany({ where: { id: { in: ids } } });
+  }
+
+  async setStatus(id: string, status: ClassSessionStatus) {
+    return await prisma.classSession.update({
+      where: { id },
+      data: { status },
     });
   }
 }

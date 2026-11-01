@@ -240,7 +240,7 @@ export default function ConfiguracoesPage() {
                             s.active
                               ? danger.confirm({
                                   title: "Desativar horário?",
-                                  message: `${WEEKDAYS[wd]} ${s.time}: novas aulas deste horário deixam de ser criadas. Dá pra reativar depois.`,
+                                  message: `${WEEKDAYS[wd]} ${s.time}: as aulas futuras deste horário são canceladas e quem tinha reserva recebe o crédito de volta. A agenda fixa dos alunos fica guardada para quando reativar.`,
                                   confirmLabel: "Desativar",
                                   action: () => updateSlot.mutateAsync({ id: s.id, data: { active: false } }),
                                   success: "Horário desativado",

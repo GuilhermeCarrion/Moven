@@ -1,4 +1,4 @@
-import { AppError, handleError } from "@/lib/errors";
+import { AppError } from "@/lib/errors";
 import { HORIZON_DAYS, upcomingOccurrences } from "@/lib/schedule";
 import { CancelReason } from "@prisma/client";
 import { AcademyReposistory } from "../repositories/AcademyRepository";
@@ -10,7 +10,6 @@ import { ScheduleRepository } from "../repositories/ScheduleRepository";
 import { StudentRepository } from "../repositories/StudentRepository";
 import { AppointmentService } from "./AppointmentService";
 import { CreditService } from "./CreditService";
-import { id } from "zod/v4/locales";
 
 const academies = new AcademyReposistory();
 const appointments = new AppointmentRepository();
@@ -141,19 +140,21 @@ export class RecurrenceService {
     await this.generateForStudent(studentId, academyId);
   }
 
-  // Rodada geral (worker): aulas primeiro, depois as reservas de cada aluno
-  async generateAll() {
-    for (const academy of await academies.listForSweep()) {
-      await this.generateSessions(academy.id);
-      for (const studentId of await recurrences.listActiveStudents(
-        academy.id,
-      )) {
-        try {
-          await this.generateForStudent(studentId, academy.id);
-        } catch (e) {
-          console.error(`[recorrencia] falha no aluno ${studentId}:`, e);
-        }
+  // Uma academia: as aulas da grade e depois as reservas de quem tem agenda fixa
+  async generateAcademy(academyId: string) {
+    await this.generateSessions(academyId);
+    for (const studentId of await recurrences.listActiveStudents(academyId)) {
+      try {
+        await this.generateForStudent(studentId, academyId);
+      } catch (e) {
+        console.error(`[recorrencia] falha no aluno ${studentId}:`, e);
       }
     }
+  }
+
+  // Rodada geral (worker)
+  async generateAll() {
+    for (const academy of await academies.listForSweep())
+      await this.generateAcademy(academy.id);
   }
 }

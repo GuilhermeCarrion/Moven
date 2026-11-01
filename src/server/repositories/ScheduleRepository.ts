@@ -1,6 +1,5 @@
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
-import { PrismaClientRustPanicError } from "@prisma/client/runtime/library";
 
 export class ScheduleRepository {
   async listTemplates(academyId: string) {
@@ -65,5 +64,13 @@ export class ScheduleRepository {
       where: { id, academyId },
       data,
     });
+  }
+
+  async findSlotById(id: string, academyId: string) {
+    return await prisma.scheduleSlot.findFirst({ where: { id, academyId } });
+  }
+
+  async updateTemplate(id: string, data: Prisma.ClassTemplateUpdateInput) {
+    return await prisma.classTemplate.update({ where: { id }, data });
   }
 }

@@ -16,7 +16,7 @@ import {
 } from "../repositories/AppointmentEventRepository";
 import { CreditService } from "./CreditService";
 import { CancelReason } from "@prisma/client";
-import { string } from "zod";
+import { formatClassTime } from "@/lib/schedule";
 
 const appointmentRepository = new AppointmentRepository();
 const sessionRepository = new ClassSessionRepository();
@@ -26,11 +26,6 @@ const eventRepository = new AppointmentEventRepository();
 const jobService = new JobService();
 const creditService = new CreditService();
 
-const TZ = "America/Sao_Paulo";
-const formatClassTime = (d: Date) =>
-  `${d.toLocaleDateString("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit" })} às ${d.toLocaleTimeString("pt-BR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" })}`;
-
-const CANCEL_WINDOW_HOURS = 2; // Cancelar com <2hrs não estorna
 const ATTENDANCE_WINDOW_MIN = 30; // Presença só na janela aproximadamente 30min
 
 const SYSTEM: Actor = { type: "SYSTEM" };
@@ -212,8 +207,13 @@ export class AppointmentService {
     const deadline =
       appt.classSession.startAt.getTime() -
       appt.academy.cancelWindowHours * 3_600_000;
+
+    // Academia cancelou a AULA: devolve sempre. Cancelar só o agendamento só devolve
+    // agendamento do modelo antigo (debitado na hora) cancelado antes do prazo
     const refund =
-      !!appt.debitedAt && !!appt.studentPackageId && Date.now() < deadline;
+      !!appt.debitedAt &&
+      !!appt.studentPackageId &&
+      (reason === CancelReason.CLASS_CANCELLED || Date.now() < deadline);
 
     const result = await appointmentRepository.cancel(
       id,

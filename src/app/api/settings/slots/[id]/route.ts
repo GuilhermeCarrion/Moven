@@ -6,11 +6,11 @@ const controller = new ScheduleController();
 type Context = { params: Promise<{ id: string }> };
 
 export async function PATCH(req: Request, { params }: Context) {
-  const { error, academyId } = await authorizeRequest(req, [
+  const { error, academyId, userId } = await authorizeRequest(req, [
     Role.ADMIN,
     Role.GESTOR,
   ]);
   if (error) return error;
   const { id } = await params;
-  return controller.updateSlot(req, id, academyId!);
+  return controller.updateSlot(req, id, academyId!, userId!);
 }

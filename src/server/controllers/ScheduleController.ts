@@ -8,7 +8,6 @@ import {
   slotUpdateSchema,
   templateSchema,
 } from "@/schemas/schedule.schema";
-import { is } from "zod/v4/locales";
 
 const service = new ScheduleService();
 
@@ -62,10 +61,28 @@ export class ScheduleController {
     }
   }
 
-  async updateSlot(req: Request, id: string, academyId: string) {
+  async updateSlot(
+    req: Request,
+    id: string,
+    academyId: string,
+    userId: string,
+  ) {
     try {
       const data = await parse(req, slotUpdateSchema);
-      await service.updateSlot(id, academyId, data);
+      await service.updateSlot(id, academyId, data, {
+        type: "STAFF",
+        id: userId,
+      });
+      return NextResponse.json({ ok: true }, { status: 200 });
+    } catch (error) {
+      return handleError(error);
+    }
+  }
+
+  async updateTemplate(req: Request, id: string, academyId: string) {
+    try {
+      const data = await parse(req, templateSchema);
+      await service.updateTemplate(id, academyId, data);
       return NextResponse.json({ ok: true }, { status: 200 });
     } catch (error) {
       return handleError(error);

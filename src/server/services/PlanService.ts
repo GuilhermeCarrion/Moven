@@ -1,7 +1,6 @@
 import { PlanSchema, PlanUpdateSchema } from "@/schemas/plan.schema";
 import { PlanRepository } from "../repositories/PlanRepository";
 import { AppError } from "@/lib/errors";
-import { da } from "zod/v4/locales";
 
 const repository = new PlanRepository();
 

@@ -24,3 +24,9 @@ export function upcomingOccurrences<
   }
   return out;
 }
+
+const TZ = "America/Sao_Paulo";
+
+// "26/10 às 07:00" no fuso da academia (o servidor roda em UTC)
+export const formatClassTime = (d: Date) =>
+  `${d.toLocaleDateString("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit" })} às ${d.toLocaleTimeString("pt-BR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" })}`;
