@@ -68,7 +68,7 @@ const steps = [
   {
     icon: CalendarCheck,
     title: "O aluno agenda",
-    desc: "Pela recepção ou pelo portal. A vaga é reservada e 1 crédito sai do pacote na hora.",
+    desc: "Pela recepção ou pelo portal. A vaga fica reservada e o crédito só sai quando acaba o prazo de cancelamento.",
   },
   {
     icon: BellRing,
@@ -295,7 +295,7 @@ export default function LandingPage() {
                   <div className="mv-glass h-full rounded-[28px] p-5">
                     <h3 className="text-lg font-bold text-white">Planos e créditos</h3>
                     <p className="mt-1 text-sm">
-                      Cada aula agendada desconta um crédito. Validade e saldo sempre à vista.
+                      Cancelou dentro do prazo, não paga. Passou do prazo, usa um crédito. Validade e saldo sempre à vista.
                     </p>
                     <div className="mt-5">
                       <PackageMock />

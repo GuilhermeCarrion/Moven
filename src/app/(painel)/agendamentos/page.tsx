@@ -46,11 +46,11 @@ export default function AgendamentosPage() {
   const create = useCreateClassSession();
 
   const sessionsByDay = useMemo(() => {
-    const map = new Map<string, { id: string; name: string }[]>();
+    const map = new Map<string, { id: string; name: string; dot?: string }[]>();
     (sessions ?? []).forEach((s) => {
       const k = dayKey(new Date(s.startAt));
       const arr = map.get(k) ?? [];
-      arr.push({ id: s.id, name: s.name });
+      arr.push({ id: s.id, name: s.name, dot: s.status === "CANCELLED" ? "bg-red-400" : undefined });
       map.set(k, arr);
     });
     return map;
@@ -64,7 +64,7 @@ export default function AgendamentosPage() {
 
   const monthCount = (sessions ?? []).filter((s) => {
     const d = new Date(s.startAt);
-    return d.getMonth() === cursor.getMonth() && d.getFullYear() === cursor.getFullYear();
+    return s.status !== "CANCELLED" && d.getMonth() === cursor.getMonth() && d.getFullYear() === cursor.getFullYear();
   }).length;
 
   const shiftMonth = (delta: number) =>

@@ -29,7 +29,7 @@
 | 1b | Excluir quem não tem histórico (alunos, professores, planos) | Gabarito | ✅ |
 | 2 | Migração única do schema (cor, aula restrita, preço no pacote) | Gabarito | ✅ |
 | 3 | Grade (backend + tela) | Direto | ✅ |
-| 4 | Agendamentos: cancelar e editar uma aula específica | Direto | ⏳ |
+| 4 | Agendamentos: cancelar e editar uma aula específica | Direto | ✅ |
 | 5 | Aulas restritas | Direto | ⏳ |
 | 6 | Acesso de professores | Direto | ⏳ |
 | 7 | Cor da academia | Direto | ⏳ |
@@ -78,13 +78,17 @@
   nenhum** e explica quais conflitam.
 - **Tela:** formulário **no topo**, não limpa sozinho (botão "Limpar"); grade em **colunas por dia**,
   cada coluna com a linha do tempo do dia.
-- Corrigir o texto da landing que diz que o crédito sai na hora do agendamento.
 
 ### 4 — Agendamentos
 - **Cancelar a aula** (só aquela data, não o horário da grade): cancela todas as reservas, crédito
   devolvido sempre.
 - **Editar uma aula específica** (professor, nome, duração, capacidade): vale só para ela.
-  Capacidade não pode ficar abaixo das reservas.
+  Capacidade não pode ficar abaixo das reservas. Mudar nome, duração ou capacidade solta a aula do
+  template (`templateId = null`), para a próxima edição do template não sobrescrever. Trocar só o
+  professor não solta: o nome e a duração continuam acompanhando o template.
+- **Horário não muda** na edição: gerar a grade recriaria a aula no horário original. Cancela e cria outra.
+- Aula cancelada continua segurando aquele horário (`@@unique([academyId, startAt])`): criar outra
+  aula no mesmo minuto é recusado com explicação.
 
 ### 5 — Aulas restritas
 - Some do portal para todos, menos para quem a academia inscreveu (esse vê, confirma e cancela).
@@ -114,6 +118,11 @@
 - **Agendamentos antigos** (criados antes da recorrência, quando o crédito saía na hora): hoje, se
   cancelados antes do prazo, devolvem o crédito — senão o aluno pagaria por uma aula que no modelo
   novo sairia de graça. Somem sozinhos quando essas aulas passarem. Manter ou tirar?
+
+- **Aviso de aula cancelada no WhatsApp:** hoje o aluno só vê em Minhas Aulas. Enviar precisa de um
+  template novo aprovado na Meta.
+- **Reabrir aula cancelada** por engano: hoje não existe.
+- **Quem cancela/edita aula:** hoje ADMIN, GESTOR e PROFESSOR, as mesmas de criar. Confirmar no bloco 6.
 
 ## Depois (fora desta rodada)
 

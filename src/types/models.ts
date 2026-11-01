@@ -90,6 +90,7 @@ export interface Appointment {
   studentPackageId: string | null;
   status: AppointmentStatus;
   attendance: AttendanceStatus;
+  cancelReason?: string | null;
   student?: { name: string };
   createdAt: string;
 }

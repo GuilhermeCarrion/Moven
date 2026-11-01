@@ -35,6 +35,7 @@ export function DayAgenda({
 
   const isToday = date.toDateString() === now.toDateString();
   const booked = sessions.reduce((n, s) => n + (s._count?.appointments ?? 0), 0);
+  const running = sessions.filter((s) => s.status !== "CANCELLED").length;
   const nextIdx = sessions.findIndex((s) => new Date(s.startAt) > now);
   const nowMarkerAt = isToday ? (nextIdx === -1 ? sessions.length : nextIdx) : -1;
 
@@ -70,7 +71,7 @@ export function DayAgenda({
           <p className="text-sm text-[var(--mv-text-soft)]">
             {isLoading
               ? "Carregando..."
-              : `${sessions.length} ${sessions.length === 1 ? "aula" : "aulas"} · ${booked} ${booked === 1 ? "aluno agendado" : "alunos agendados"}`}
+              : `${running} ${running === 1 ? "aula" : "aulas"} · ${booked} ${booked === 1 ? "aluno agendado" : "alunos agendados"}`}
           </p>
         </div>
       </header>

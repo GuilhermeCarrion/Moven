@@ -4,20 +4,23 @@ import {
   useBookAppointment,
   useSetAttendance,
 } from "@/hooks/useAppointments";
+import { useCancelClassSession, useUpdateClassSession } from "@/hooks/useClassSessions";
 import { useStudents } from "@/hooks/useStudents";
 import { apiError } from "@/lib/apiError";
+import { formatClassTime } from "@/lib/schedule";
 import {
   AppointmentStatus,
   ClassSession,
   AttendanceStatus,
 } from "@/types/models";
-import { Check, CheckCheck, X } from "lucide-react";
+import { Check, CheckCheck, Pencil, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { initials } from "../layout/Sidebar";
 import { Button } from "../ui/button";
+import { Modal } from "../ui/modal";
 import { useConfirmAction } from "@/components/ui/confirm-dialog";
-import { selectCls } from "./ClassSessionForm";
+import { ClassSessionForm, selectCls } from "./ClassSessionForm";
 
 // exportados para a réplica da landing (Recursos › Presença)
 export const apptStatus: Record<AppointmentStatus, { label: string; cls: string }> = {
@@ -41,6 +44,9 @@ export function SessionDetail({ session }: { session: ClassSession }) {
   // depois que a aula começa só sobra marcar presença
   const started = new Date(session.startAt).getTime() < Date.now();
   const setAtt = useSetAttendance();
+  const update = useUpdateClassSession();
+  const cancelClass = useCancelClassSession();
+  const [editing, setEditing] = useState(false);
   const [studentId, setStudentId] = useState("");
 
   const activeAppts = appts?.filter(
@@ -70,6 +76,30 @@ export function SessionDetail({ session }: { session: ClassSession }) {
       { onError: (e) => toast.error(apiError(e)) },
     );
 
+  const askCancelClass = () =>
+    danger.confirm({
+      title: "Cancelar esta aula?",
+      message: booked
+        ? `Só esta data: as outras aulas não mudam. ${booked === 1 ? "A reserva é cancelada" : `As ${booked} reservas são canceladas`} e ninguém perde crédito. Os alunos veem em Minhas Aulas, mas não recebem aviso no WhatsApp. Não dá para desfazer.`
+        : "Só esta data: as outras aulas não mudam. A aula sai da agenda dos alunos. Não dá para desfazer.",
+      confirmLabel: "Cancelar aula",
+      action: () => cancelClass.mutateAsync(session.id),
+      success: "Aula cancelada",
+    });
+
+  if (session.status === "CANCELLED") {
+    const affected = appts?.filter((a) => a.cancelReason === "CLASS_CANCELLED") ?? [];
+    return (
+      <p className="text-sm text-[var(--mv-text-soft)]">
+        {isLoading
+          ? "Carregando..."
+          : affected.length
+            ? `Aula cancelada, ninguém perdeu crédito. Reservas canceladas: ${affected.map((a) => a.student?.name ?? "Aluno").join(", ")}.`
+            : "Aula cancelada. Não havia reservas."}
+      </p>
+    );
+  }
+
   return (
     <div className="space-y-4">
       {/* Totalizador */}
@@ -83,31 +113,33 @@ export function SessionDetail({ session }: { session: ClassSession }) {
       </div>
 
       {/* Agendar aluno */}
-      <div>
-        <label htmlFor={`book-${session.id}`} className="text-sm font-medium text-[var(--mv-text)]">
-          Agendar aluno
-        </label>
-        <div className="mt-1.5 flex gap-2">
-          <select
-            id={`book-${session.id}`}
-            value={studentId}
-            onChange={(e) => setStudentId(e.target.value)}
-            className={`${selectCls} flex-1`}
-          >
-            <option value="">Selecione...</option>
-            {students
-              ?.filter((s) => s.active)
-              .map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-          </select>
-          <Button onClick={handleBook} disabled={book.isPending}>
-            Agendar
-          </Button>
+      {!started && (
+        <div>
+          <label htmlFor={`book-${session.id}`} className="text-sm font-medium text-[var(--mv-text)]">
+            Agendar aluno
+          </label>
+          <div className="mt-1.5 flex gap-2">
+            <select
+              id={`book-${session.id}`}
+              value={studentId}
+              onChange={(e) => setStudentId(e.target.value)}
+              className={`${selectCls} flex-1`}
+            >
+              <option value="">Selecione...</option>
+              {students
+                ?.filter((s) => s.active)
+                .map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+            </select>
+            <Button onClick={handleBook} disabled={book.isPending}>
+              Agendar
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Lista de alunos */}
       {isLoading ? (
@@ -191,6 +223,57 @@ export function SessionDetail({ session }: { session: ClassSession }) {
           })}
         </ul>
       )}
+
+      {/* A aula inteira, só esta data */}
+      {!started && (
+        <div className="flex flex-wrap gap-2 border-t border-[var(--mv-line)] pt-3">
+          <Button variant="secondary" onClick={() => setEditing(true)} className="flex-1">
+            <Pencil className="h-4 w-4" /> Editar aula
+          </Button>
+          <Button variant="destructive" onClick={askCancelClass} className="flex-1">
+            Cancelar aula
+          </Button>
+        </div>
+      )}
+
+      <Modal
+        open={editing}
+        onClose={() => setEditing(false)}
+        title="Editar aula"
+        description={`Vale só para ${formatClassTime(new Date(session.startAt))}. Para mudar o horário, cancele e crie outra aula.`}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setEditing(false)} className="hidden sm:inline-flex">
+              Voltar
+            </Button>
+            <Button
+              type="submit"
+              form={`edit-${session.id}`}
+              disabled={update.isPending}
+              className="w-full sm:w-auto sm:min-w-44"
+            >
+              {update.isPending ? "Salvando..." : "Salvar"}
+            </Button>
+          </>
+        }
+      >
+        <ClassSessionForm
+          session={session}
+          formId={`edit-${session.id}`}
+          onSubmit={(data) =>
+            update.mutate(
+              { id: session.id, data },
+              {
+                onSuccess: () => {
+                  toast.success("Aula atualizada");
+                  setEditing(false);
+                },
+                onError: (e) => toast.error(apiError(e)),
+              },
+            )
+          }
+        />
+      </Modal>
       {danger.dialog}
     </div>
   );

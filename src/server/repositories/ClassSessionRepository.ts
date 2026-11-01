@@ -57,6 +57,13 @@ export class ClassSessionRepository {
     });
   }
 
+  async findByStart(academyId: string, startAt: Date) {
+    return await prisma.classSession.findUnique({
+      where: { academyId_startAt: { academyId, startAt } },
+      select: { status: true },
+    });
+  }
+
   async findManyByIds(ids: string[], academyId: string) {
     if (ids.length === 0) return [];
 
@@ -89,7 +96,7 @@ export class ClassSessionRepository {
     });
   }
 
-  async update(id: string, data: Partial<ClassSessionSchema>) {
+  async update(id: string, data: Prisma.ClassSessionUncheckedUpdateInput) {
     return await prisma.classSession.update({
       where: { id },
       data,

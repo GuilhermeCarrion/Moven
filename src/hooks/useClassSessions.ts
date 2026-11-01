@@ -32,3 +32,25 @@ export function useCreateClassSession() {
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
   });
 }
+
+export function useUpdateClassSession() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: (vars: { id: string; data: unknown }) =>
+      apiPrivate.patch(`/class-sessions/${vars.id}`, vars.data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  });
+}
+
+export function useCancelClassSession() {
+  const qc = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => apiPrivate.delete(`/class-sessions/${id}`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: KEY });
+      qc.invalidateQueries({ queryKey: ["appointments"] });
+    },
+  });
+}
