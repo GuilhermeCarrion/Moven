@@ -1,7 +1,12 @@
 import z from "zod";
 
+const time = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário inválido (HH:MM)");
+const weekday = z.number().int().min(0).max(6);
+
 export const settingsSchema = z.object({
-  cancelWindowHours: z.number().int().min(0).max(40),
+  cancelWindowHours: z.number().int().min(0).max(48),
 });
 
 export const templateSchema = z
@@ -17,10 +22,12 @@ export const templateSchema = z
   });
 
 export const slotSchema = z.object({
-  weekday: z.number().int().min(0).max(6),
-  time: z
-    .string()
-    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário inválido (HH:MM)"),
+  // o mesmo horário em vários dias de uma vez; dia repetido é ignorado
+  weekdays: z
+    .array(weekday)
+    .min(1, "Marque pelo menos um dia")
+    .transform((days) => [...new Set(days)]),
+  time,
   professorId: z.string().uuid("Selecione um professor"),
   templateId: z.string().uuid("Selecione um template"),
 });
@@ -30,5 +37,7 @@ export const slotUpdateSchema = z
     active: z.boolean(),
     professorId: z.string().uuid(),
     templateId: z.string().uuid(),
+    weekday,
+    time,
   })
   .partial();

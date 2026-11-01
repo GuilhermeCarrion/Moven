@@ -38,6 +38,8 @@ export function SessionDetail({ session }: { session: ClassSession }) {
   const book = useBookAppointment();
   const action = useAppointmentAction();
   const danger = useConfirmAction();
+  // depois que a aula começa só sobra marcar presença
+  const started = new Date(session.startAt).getTime() < Date.now();
   const setAtt = useSetAttendance();
   const [studentId, setStudentId] = useState("");
 
@@ -152,7 +154,7 @@ export function SessionDetail({ session }: { session: ClassSession }) {
                   >
                     <X className="h-4 w-4" /> Faltou
                   </button>
-                  {a.status === "BOOKED" && (
+                  {!started && a.status === "BOOKED" && (
                     <button
                       onClick={() =>
                         action.mutate(
@@ -165,22 +167,24 @@ export function SessionDetail({ session }: { session: ClassSession }) {
                       <CheckCheck className="h-4 w-4" /> Confirmar
                     </button>
                   )}
-                  <button
-                    title="Cancelar agendamento"
-                    aria-label={`Cancelar agendamento de ${name}`}
-                    onClick={() =>
-                      danger.confirm({
-                        title: "Cancelar agendamento?",
-                        message: `${name} sai desta aula e a vaga é liberada. Se o prazo de cancelamento já passou, o crédito não volta.`,
-                        confirmLabel: "Cancelar agendamento",
-                        action: () => action.mutateAsync({ id: a.id, action: "cancel" }),
-                        success: "Agendamento cancelado",
-                      })
-                    }
-                    className="ml-auto flex h-9 items-center rounded-lg px-2.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-300"
-                  >
-                    Cancelar
-                  </button>
+                  {!started && (
+                    <button
+                      title="Cancelar agendamento"
+                      aria-label={`Cancelar agendamento de ${name}`}
+                      onClick={() =>
+                        danger.confirm({
+                          title: "Cancelar agendamento?",
+                          message: `${name} sai desta aula e a vaga é liberada. Se o prazo de cancelamento já passou, o crédito não volta.`,
+                          confirmLabel: "Cancelar agendamento",
+                          action: () => action.mutateAsync({ id: a.id, action: "cancel" }),
+                          success: "Agendamento cancelado",
+                        })
+                      }
+                      className="ml-auto flex h-9 items-center rounded-lg px-2.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-300"
+                    >
+                      Cancelar
+                    </button>
+                  )}
                 </div>
               </li>
             );

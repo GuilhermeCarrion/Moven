@@ -68,9 +68,10 @@ type CardKind =
   | "past"
   | "closed";
 function cardKind(c: StudentClass): CardKind {
+  // Aula que já começou não aceita mais nada, nem de quem estava nela (a API também recusa)
+  if (new Date(c.startAt).getTime() < Date.now()) return "past";
   if (c.myAppointment)
     return c.myAppointment.status === "CONFIRMED" ? "confirmed" : "booked";
-  if (new Date(c.startAt).getTime() < Date.now()) return "past";
   if (c.status !== "OPEN") return "closed";
   if (c.booked >= c.capacity) return "full";
   return "available";
@@ -83,7 +84,7 @@ function matchesFilter(c: StudentClass, f: Filter) {
 }
 
 const chip: Partial<Record<CardKind, { label: string; cls: string }>> = {
-  booked: { label: "Agendada", cls: "bg-[var(--mv-brand)] text-white" },
+  booked: { label: "Reservada", cls: "bg-[var(--mv-brand)] text-white" },
   confirmed: {
     label: "Confirmada",
     cls: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
@@ -513,6 +514,12 @@ export default function AulasPage() {
                             {dl.open
                               ? `Cancele sem custo até ${dl.label}`
                               : "Crédito debitado"}
+                          </p>
+                        )}
+
+                        {kind === "past" && c.myAppointment && (
+                          <p className="mt-3 text-xs text-[var(--mv-text-soft)]">
+                            Sua aula · veja os detalhes em Minhas Aulas
                           </p>
                         )}
 

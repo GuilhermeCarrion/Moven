@@ -51,8 +51,28 @@ export class ScheduleRepository {
     });
   }
 
-  async createSlot(data: Prisma.ScheduleSlotUncheckedCreateInput) {
-    return await prisma.scheduleSlot.create({ data });
+  async findSlotsAt(academyId: string, weekdays: number[], time: string) {
+    return await prisma.scheduleSlot.findMany({
+      where: { academyId, time, weekday: { in: weekdays } },
+      select: { weekday: true },
+    });
+  }
+
+  // createMany é uma instrução só: ou cria todos os dias, ou nenhum
+  async createSlots(data: Prisma.ScheduleSlotCreateManyInput[]) {
+    return await prisma.scheduleSlot.createMany({ data });
+  }
+
+  async countSessions(scheduleSlotId: string) {
+    return await prisma.classSession.count({ where: { scheduleSlotId } });
+  }
+
+  // A agenda fixa é configuração: sai junto (horário sem aula não tem reserva)
+  async deleteSlot(id: string) {
+    await prisma.$transaction([
+      prisma.recurrence.deleteMany({ where: { scheduleSlotId: id } }),
+      prisma.scheduleSlot.delete({ where: { id } }),
+    ]);
   }
 
   async updateSlot(

@@ -24,6 +24,10 @@ const EMERALD: Tone = {
   chip: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
   dot: "bg-emerald-500",
 };
+const BRAND: Tone = {
+  chip: "bg-[var(--mv-brand-100)] text-[var(--mv-brand-700)]",
+  dot: "bg-[var(--mv-brand)]",
+};
 export const AMBER: Tone = {
   chip: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
   dot: "bg-amber-500",
@@ -47,7 +51,7 @@ export function futureHeadline(
 ): Headline {
   if (a.status === "CONFIRMED") return { label: "Confirmada", ...EMERALD };
   if (a.confirmationSentAt) return { label: "Não respondido", ...AMBER };
-  return { label: "A confirmar", ...NEUTRAL };
+  return { label: "Reservada", ...BRAND };
 }
 
 export function historyHeadline(events: HistoryEvent[]): Headline {
@@ -139,7 +143,7 @@ export function MyCalendar({
   const { sessionsByDay, hasFixed } = useMyClasses();
   const [cursor, setCursor] = useState(selected);
   const legend = [
-    ["bg-[var(--mv-brand)]", "Agendada"],
+    ["bg-[var(--mv-brand)]", "Reservada"],
     ["bg-emerald-500", "Confirmada ou presente"],
     ["bg-red-500", "Falta"],
     ...(hasFixed ? [[HOLLOW, "Agenda fixa sem reserva"]] : []),

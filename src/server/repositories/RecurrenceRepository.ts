@@ -43,6 +43,13 @@ export class RecurrenceRepository {
     });
   }
 
+  async deactivateBySlot(scheduleSlotId: string) {
+    return await prisma.recurrence.updateMany({
+      where: { scheduleSlotId, active: true },
+      data: { active: false },
+    });
+  }
+
   async deactivate(ids: string[]) {
     return await prisma.recurrence.updateMany({
       where: { id: { in: ids } },

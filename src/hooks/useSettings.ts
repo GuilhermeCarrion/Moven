@@ -39,7 +39,12 @@ function useSettingsMutation<T>(fn: (data: T) => Promise<unknown>) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: fn,
-    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: KEY }),
+        // grade e templates mudam as aulas futuras: a agenda precisa recarregar
+        qc.invalidateQueries({ queryKey: ["class-sessions"] }),
+      ]),
   });
 }
 
@@ -49,9 +54,17 @@ export const useCreateTemplate = () =>
   useSettingsMutation((data: unknown) =>
     apiPrivate.post("/settings/templates", data),
   );
+export const useUpdateTemplate = () =>
+  useSettingsMutation(({ id, data }: { id: string; data: unknown }) =>
+    apiPrivate.patch(`/settings/templates/${id}`, data),
+  );
 export const useCreateSlot = () =>
   useSettingsMutation((data: unknown) =>
     apiPrivate.post("/settings/slots", data),
+  );
+export const useDeleteSlot = () =>
+  useSettingsMutation((id: string) =>
+    apiPrivate.delete(`/settings/slots/${id}`),
   );
 export const useUpdateSlot = () =>
   useSettingsMutation(({ id, data }: { id: string; data: unknown }) =>

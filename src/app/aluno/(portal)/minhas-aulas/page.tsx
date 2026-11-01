@@ -65,7 +65,7 @@ function bucket(iso: string, now: Date) {
 function eventLabel(e: HistoryEvent): string {
   switch (e.type) {
     case "BOOKED":
-      return "Agendou";
+      return "Reservada";
     case "CONFIRMED":
       return "Confirmou presença";
     case "CANCELLED":

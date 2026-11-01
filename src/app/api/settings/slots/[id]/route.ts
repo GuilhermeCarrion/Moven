@@ -14,3 +14,13 @@ export async function PATCH(req: Request, { params }: Context) {
   const { id } = await params;
   return controller.updateSlot(req, id, academyId!, userId!);
 }
+
+export async function DELETE(req: Request, { params }: Context) {
+  const { error, academyId } = await authorizeRequest(req, [
+    Role.ADMIN,
+    Role.GESTOR,
+  ]);
+  if (error) return error;
+  const { id } = await params;
+  return controller.removeSlot(id, academyId!);
+}

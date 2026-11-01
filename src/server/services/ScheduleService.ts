@@ -2,10 +2,11 @@ import { AppError } from "@/lib/errors";
 import { AcademyReposistory } from "../repositories/AcademyRepository";
 import { ProfessorRepository } from "../repositories/ProfessorRepository";
 import { ScheduleRepository } from "../repositories/ScheduleRepository";
-import { formatClassTime } from "@/lib/schedule";
+import { formatClassTime, WEEKDAYS } from "@/lib/schedule";
 import { Prisma } from "@prisma/client";
 import { Actor } from "../repositories/AppointmentEventRepository";
 import { ClassSessionRepository } from "../repositories/ClassSessionRepository";
+import { RecurrenceRepository } from "../repositories/RecurrenceRepository";
 import { ClassSessionService } from "./ClassSessionService";
 import { RecurrenceService } from "./RecurrenceService";
 
@@ -13,6 +14,7 @@ const repo = new ScheduleRepository();
 const academies = new AcademyReposistory();
 const professors = new ProfessorRepository();
 const sessions = new ClassSessionRepository();
+const recurrences = new RecurrenceRepository();
 const classSessionService = new ClassSessionService();
 const recurrence = new RecurrenceService();
 
@@ -59,33 +61,57 @@ export class ScheduleService {
     return await repo.createTemplate({ ...data, academyId });
   }
 
-  async createSlot(
+  // O mesmo horário em vários dias. Conflito em qualquer um: não cria nenhum e explica quais
+  async createSlots(
     academyId: string,
     data: {
-      weekday: number;
+      weekdays: number[];
       time: string;
       professorId: string;
       templateId: string;
     },
   ) {
-    await this.assertRefs(academyId, data);
-    if (await repo.findSlot(academyId, data.weekday, data.time))
+    const { weekdays, ...slot } = data;
+    await this.assertRefs(academyId, slot);
+
+    const taken = await repo.findSlotsAt(academyId, weekdays, slot.time);
+    if (taken.length)
       throw new AppError(
-        "Já existe um horário nesse dia e hora. Se ele estiver desativado reative-o na lista.",
+        `Já existe horário às ${slot.time} em: ${taken.map((t) => WEEKDAYS[t.weekday]).join(", ")}. Nada foi criado. Se ele estiver desativado, reative-o na grade.`,
         409,
       );
-    return await repo.createSlot({ ...data, academyId });
+
+    await repo.createSlots(
+      weekdays.map((weekday) => ({ ...slot, weekday, academyId })),
+    );
+    await recurrence.generateSessions(academyId); // as aulas já aparecem na agenda e no portal
   }
 
   async updateSlot(
     id: string,
     academyId: string,
-    data: SlotRefs & { active?: boolean },
+    data: SlotRefs & { active?: boolean; weekday?: number; time?: string },
     actor: Actor,
   ) {
     const slot = await repo.findSlotById(id, academyId);
     if (!slot) throw new AppError("Horario não encontrado", 404);
     await this.assertRefs(academyId, data);
+
+    const moved =
+      (data.weekday !== undefined && data.weekday !== slot.weekday) ||
+      (data.time !== undefined && data.time !== slot.time);
+    if (
+      moved &&
+      (await repo.findSlot(
+        academyId,
+        data.weekday ?? slot.weekday,
+        data.time ?? slot.time,
+      ))
+    )
+      throw new AppError(
+        "Já existe um horário nesse dia e hora. Se ele estiver desativado, reative-o na grade.",
+        409,
+      );
 
     const ofSlot = { academyId, scheduleSlotId: id };
     const template =
@@ -93,13 +119,25 @@ export class ScheduleService {
         ? await repo.findTemplate(data.templateId, academyId)
         : null;
 
-    if (template)
+    // se mudou dia/hora as aulas atuais saem, então a capacidade delas não importa
+    if (template && !moved)
       await this.assertCapacity(
         { ...ofSlot, templateId: slot.templateId },
         template.capacity,
       );
 
     await repo.updateSlot(id, academyId, data);
+
+    // Dia/hora novos são outro compromisso: as aulas antigas saem e quem tinha na agenda fixa fica sem
+    if (moved) {
+      await this.closeFutureSessions(
+        id,
+        academyId,
+        actor,
+        "Horário alterado pela academia",
+      );
+      await recurrences.deactivateBySlot(id);
+    }
 
     if (data.professorId && data.professorId !== slot.professorId)
       await sessions.updateFuture(
@@ -112,9 +150,29 @@ export class ScheduleService {
         fromTemplate(template),
       );
     if (data.active === false && slot.active)
-      await this.closeFutureSessions(id, academyId, actor);
-    if (data.active === true && !slot.active)
+      await this.closeFutureSessions(
+        id,
+        academyId,
+        actor,
+        "Horário desativado pela academia",
+      );
+    if (moved || (data.active === true && !slot.active))
       await recurrence.generateAcademy(academyId);
+  }
+
+  // Exclusão definitiva: só horário desativado que nunca gerou aula; o resto fica desativado
+  async removeSlot(id: string, academyId: string) {
+    const slot = await repo.findSlotById(id, academyId);
+    if (!slot) throw new AppError("Horário não encontrado", 404);
+    if (slot.active)
+      throw new AppError("Desative o horário antes de excluir.", 409);
+    if (await repo.countSessions(id))
+      throw new AppError(
+        "Não é possível excluir: este horário já tem aulas no histórico. Ele continua desativado.",
+        409,
+      );
+
+    await repo.deleteSlot(id);
   }
 
   async updateTemplate(id: string, academyId: string, data: TemplateData) {
@@ -152,6 +210,7 @@ export class ScheduleService {
     slotId: string,
     academyId: string,
     actor: Actor,
+    note: string,
   ) {
     const future = await sessions.listFuture({
       academyId,
@@ -160,12 +219,7 @@ export class ScheduleService {
     const empty = future.filter((s) => s._count.appointments === 0);
     if (empty.length) await sessions.deleteMany(empty.map((s) => s.id));
     for (const s of future.filter((s) => s._count.appointments > 0))
-      await classSessionService.cancel(
-        s.id,
-        academyId,
-        actor,
-        "Horário desativado pela academia",
-      );
+      await classSessionService.cancel(s.id, academyId, actor, note);
   }
 
   // Capacidade nova nunca abaixo das reservas de uma aula futura que vai mudar

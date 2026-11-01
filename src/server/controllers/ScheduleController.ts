@@ -15,7 +15,7 @@ const service = new ScheduleService();
 async function parse<T>(req: Request, schema: ZodType<T>) {
   const parsed = schema.safeParse(await req.json());
   if (!parsed.success)
-    throw new AppError("Dados inválidos" + parsed.error.issues[0].message, 400);
+    throw new AppError("Dados inválidos: " + parsed.error.issues[0].message, 400);
   return parsed.data;
 }
 
@@ -53,9 +53,8 @@ export class ScheduleController {
   async storeSlot(req: Request, academyId: string) {
     try {
       const data = await parse(req, slotSchema);
-      return NextResponse.json(await service.createSlot(academyId, data), {
-        status: 201,
-      });
+      await service.createSlots(academyId, data);
+      return NextResponse.json({ ok: true }, { status: 201 });
     } catch (error) {
       return handleError(error);
     }
@@ -73,6 +72,15 @@ export class ScheduleController {
         type: "STAFF",
         id: userId,
       });
+      return NextResponse.json({ ok: true }, { status: 200 });
+    } catch (error) {
+      return handleError(error);
+    }
+  }
+
+  async removeSlot(id: string, academyId: string) {
+    try {
+      await service.removeSlot(id, academyId);
       return NextResponse.json({ ok: true }, { status: 200 });
     } catch (error) {
       return handleError(error);

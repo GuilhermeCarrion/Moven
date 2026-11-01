@@ -1,7 +1,8 @@
 # Refinamento do MVP — plano e decisões
 
 > Lista de ajustes pós-MVP (nov/2026). Ordem de execução abaixo; cada bloco é anunciado antes
-> (o que é + resultado). **Direto** = implemento no código; **Gabarito** = código no chat + perguntas.
+> (o que é + resultado). Desde 01/11/2026 tudo é aplicado direto no código, com explicação detalhada
+> e roteiro de teste a cada etapa; dúvida de regra se pergunta.
 
 ## Regra geral (decidida)
 
@@ -25,14 +26,14 @@
 |---|---|---|---|
 | 1 | Lote rápido: bug do menu Configurações; reativar e filtro de inativos | Direto | ✅ |
 | 1a | Padrão de confirmação nas ações perigosas (painel e portal) | Direto | ✅ |
-| 1b | Excluir quem não tem histórico (alunos, professores, planos) | Gabarito | ⏳ |
-| 2 | Migração única do schema (cor, aula restrita, preço no pacote) | Gabarito | ⏳ |
-| 3 | Grade | Gabarito + tela direta | ⏳ |
-| 4 | Agendamentos: cancelar e editar uma aula específica | Gabarito | ⏳ |
-| 5 | Aulas restritas | Gabarito | ⏳ |
-| 6 | Acesso de professores | Gabarito | ⏳ |
-| 7 | Cor da academia | Gabarito + design direto | ⏳ |
-| 8 | Dashboard real + filtro mensal | Gabarito + design direto | ⏳ |
+| 1b | Excluir quem não tem histórico (alunos, professores, planos) | Gabarito | ✅ |
+| 2 | Migração única do schema (cor, aula restrita, preço no pacote) | Gabarito | ✅ |
+| 3 | Grade (backend + tela) | Direto | ✅ |
+| 4 | Agendamentos: cancelar e editar uma aula específica | Direto | ⏳ |
+| 5 | Aulas restritas | Direto | ⏳ |
+| 6 | Acesso de professores | Direto | ⏳ |
+| 7 | Cor da academia | Direto | ⏳ |
+| 8 | Dashboard real + filtro mensal | Direto | ⏳ |
 | 9 | Staging: `migrate deploy` + push + teste | — | ⏳ |
 
 ## Decisões por bloco
@@ -69,7 +70,9 @@
   recorrência volta a reservar (avulsas não voltam).
 - **Alterar dia/hora:** as aulas futuras do horário antigo são canceladas e as novas geradas. Quem
   tinha esse horário na agenda fixa **fica sem** (escolhe de novo se quiser).
-- **Excluir** horário só se nunca gerou aula; senão, só desativar.
+- **Desativar:** aula futura sem nenhuma reserva é apagada (era só previsão); aula com reserva é
+  cancelada (histórico). Ao reativar, as apagadas voltam e as canceladas continuam canceladas.
+- **Excluir** horário só se estiver desativado e nunca tiver gerado aula; senão, só desativar.
 - **Ver desativados**: filtro na grade.
 - **Criar em vários dias** de uma vez (ex.: seg a qui 8h). Se algum dia já tem o horário, **não cria
   nenhum** e explica quais conflitam.
