@@ -64,11 +64,14 @@ export function UserForm({ user, onSubmit, formId = "user-form" }: Props) {
     resolver: zodResolver(schema),
     defaultValues: user
       ? { name: user.name, email: user.email, role: user.role }
-      : { role: "PROFESSOR" },
+      : { role: "GESTOR" },
   });
 
+  // Professor nasce pela tela de Professores: é lá que o login fica ligado ao cadastro dele
   const roles = allRoles.filter(
-    (r) => r.value !== "ADMIN" || current?.role === "ADMIN",
+    (r) =>
+      (r.value !== "ADMIN" || current?.role === "ADMIN") &&
+      (r.value !== "PROFESSOR" || isEdit),
   );
 
   const err = "text-sm text-destructive mt-1";
@@ -136,6 +139,11 @@ export function UserForm({ user, onSubmit, formId = "user-form" }: Props) {
             </label>
           ))}
         </div>
+        {!isEdit && (
+          <p className="mt-3 text-sm text-[var(--mv-text-soft)]">
+            Para dar acesso a um professor, use o botão de chave na tela de Professores.
+          </p>
+        )}
       </fieldset>
     </form>
   );

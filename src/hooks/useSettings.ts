@@ -18,6 +18,7 @@ export interface Settings {
     weekday: number;
     time: string;
     active: boolean;
+    restricted: boolean;
     professorId: string;
     templateId: string;
     professor: { name: string };

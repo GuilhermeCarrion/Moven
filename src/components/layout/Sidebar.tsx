@@ -26,24 +26,26 @@ interface SidebarProps {
 
 export const VERSION = "v1.0.2";
 
-const navItems = [
+const MANAGERS = ["ADMIN", "GESTOR"];
+
+export const navItems = [
   { label: "Início", href: "/dashboard", icon: LayoutDashboard },
   { label: "Alunos", href: "/alunos", icon: Users },
-  { label: "Professores", href: "/professores", icon: GraduationCap },
-  { label: "Planos", href: "/planos", icon: ClipboardList },
+  {
+    label: "Professores",
+    href: "/professores",
+    icon: GraduationCap,
+    roles: MANAGERS,
+  },
+  { label: "Planos", href: "/planos", icon: ClipboardList, roles: MANAGERS },
   { label: "Agendamentos", href: "/agendamentos", icon: Calendar },
   { label: "Mensagens", href: "/mensagens", icon: MessageSquare },
-  {
-    label: "Usuários",
-    href: "/usuarios",
-    icon: ShieldCheck,
-    roles: ["ADMIN", "GESTOR"],
-  },
+  { label: "Usuários", href: "/usuarios", icon: ShieldCheck, roles: MANAGERS },
   {
     label: "Configurações",
     href: "/configuracoes",
     icon: Settings,
-    roles: ["ADMIN", "GESTOR"],
+    roles: MANAGERS,
   },
 ];
 

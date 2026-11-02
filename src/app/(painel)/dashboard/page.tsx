@@ -22,6 +22,7 @@ export default function DashboardPage() {
   return (
     <DashboardOverview
       data={empty}
+      financial={user?.role !== "PROFESSOR"}
       nowMin={hour * 60 + now.getMinutes()}
       greeting={hour < 12 ? "Bom dia," : hour < 18 ? "Boa tarde," : "Boa noite,"}
       name={user?.name?.split(" ")[0] ?? ""}

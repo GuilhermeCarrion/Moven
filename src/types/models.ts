@@ -23,6 +23,7 @@ export interface Professor {
   cpf: string;
   academyId: string;
   userId: string | null;
+  user?: { id: string; email: string; active: boolean } | null;
   active: boolean;
   deletedAt: string | null;
   createdAt: string;
@@ -78,6 +79,7 @@ export interface ClassSession {
   durationMin: number;
   capacity: number;
   minCapacity: number;
+  restricted?: boolean;
   status: "OPEN" | "CANCELLED" | "COMPLETED";
   professor?: { name: string };
   _count?: { appointments: number };

@@ -30,8 +30,8 @@
 | 2 | Migração única do schema (cor, aula restrita, preço no pacote) | Gabarito | ✅ |
 | 3 | Grade (backend + tela) | Direto | ✅ |
 | 4 | Agendamentos: cancelar e editar uma aula específica | Direto | ✅ |
-| 5 | Aulas restritas | Direto | ⏳ |
-| 6 | Acesso de professores | Direto | ⏳ |
+| 5 | Aulas restritas | Direto | ✅ |
+| 6 | Acesso de professores | Direto | ✅ |
 | 7 | Cor da academia | Direto | ⏳ |
 | 8 | Dashboard real + filtro mensal | Direto | ⏳ |
 | 9 | Staging: `migrate deploy` + push + teste | — | ⏳ |
@@ -78,6 +78,8 @@
   nenhum** e explica quais conflitam.
 - **Tela:** formulário **no topo**, não limpa sozinho (botão "Limpar"); grade em **colunas por dia**,
   cada coluna com a linha do tempo do dia.
+- Abaixo da largura da semana inteira (xl), cada dia abre e fecha como o card da agenda: fechado por
+  padrão, com os horários à vista.
 
 ### 4 — Agendamentos
 - **Cancelar a aula** (só aquela data, não o horário da grade): cancela todas as reservas, crédito
@@ -95,6 +97,11 @@
 - Marcável no **horário da grade** (as aulas geradas herdam) e na **aula avulsa**.
 - **Sem recorrência** para experimental: a academia inscreve na aula; aluno avulso entra com plano
   "Avulsa" já cadastrado.
+- Aluno não reserva aula restrita nem pela API: para ele a aula não existe ("Aula não encontrada").
+- Marcar um horário como restrito vale para as aulas futuras dele (regra geral) e tira o horário da
+  agenda fixa. **Quem já tem reserva continua inscrito.** Desmarcar não devolve a agenda fixa.
+- Na tela de Agendamentos dá para marcar ou desmarcar uma aula só. A agenda fixa não reserva essa data.
+- Quem cancela a própria reserva numa aula restrita deixa de ver a aula; voltar só pela academia.
 
 ### 6 — Acesso de professores
 - Criado pela tela de Professores: e-mail + senha inicial definida por quem cria. Sem recuperação
@@ -102,6 +109,15 @@
 - Vê: Início (aulas e disparos; sem faturamento e sem pacotes vencendo), Agendamentos (todas as
   aulas), Mensagens, Alunos (só consulta) e Perfil.
 - Acesso configurável por permissão: **futuro**.
+- Quem já tem acesso: o mesmo botão de chave redefine a senha. Editar o nome do professor atualiza o
+  nome do login; reativar o professor devolve o acesso.
+- O papel Professor saiu do "Novo usuário": é pela tela de Professores que o login fica ligado ao
+  cadastro. Só assim inativar o professor corta o acesso.
+- Na API, o professor recebe só id e nome dos colegas (sem CPF e telefone) e não lê planos. O preço
+  saiu da lista de pacotes do aluno. As leituras passaram a conferir no banco se o usuário segue
+  ativo: sem isso, quem foi inativado ainda leria dados até o token vencer (15 min).
+- Detalhe da aula: mostra só o que dá para fazer naquele momento (antes confirma/cancela; perto da
+  aula marca presença; depois, só o resultado).
 
 ### 7 — Cor da academia
 - 5 paletas prontas (as da landing) + "Personalizada" (seletor nativo). Prévia em tempo real,
@@ -119,12 +135,17 @@
   cancelados antes do prazo, devolvem o crédito — senão o aluno pagaria por uma aula que no modelo
   novo sairia de graça. Somem sozinhos quando essas aulas passarem. Manter ou tirar?
 
-- **Aviso de aula cancelada no WhatsApp:** hoje o aluno só vê em Minhas Aulas. Enviar precisa de um
-  template novo aprovado na Meta.
-- **Reabrir aula cancelada** por engano: hoje não existe.
-- **Quem cancela/edita aula:** hoje ADMIN, GESTOR e PROFESSOR, as mesmas de criar. Confirmar no bloco 6.
+## Decididos
+
+- **Reabrir aula cancelada:** não existe; o diálogo avisa antes (decidido em 01/11/2026).
+- **Quem cancela/edita aula:** ADMIN, GESTOR e PROFESSOR, as mesmas de criar (decidido em 01/11/2026).
 
 ## Depois (fora desta rodada)
+
+- **Aviso de aula cancelada no WhatsApp:** hoje o aluno só vê em Minhas Aulas. Enviar precisa de um
+  template novo aprovado na Meta.
+- Agenda fixa guardada de horário desativado se perde se o aluno salvar a agenda enquanto o horário
+  está desativado (o save trata como removido).
 
 - Recorrência configurada pela academia na ficha do aluno (hoje só o aluno monta a agenda fixa).
 - Janela de cancelamento x confirmação no WhatsApp: a mensagem sai 12h antes; se a academia

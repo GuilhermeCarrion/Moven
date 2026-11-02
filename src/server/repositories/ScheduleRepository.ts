@@ -39,9 +39,10 @@ export class ScheduleRepository {
     });
   }
 
-  async countActiveSlots(academyId: string, ids: string[]) {
+  // Restrito não entra em agenda fixa: quem inscreve é a academia
+  async countSlotsForRecurrence(academyId: string, ids: string[]) {
     return await prisma.scheduleSlot.count({
-      where: { academyId, active: true, id: { in: ids } },
+      where: { academyId, active: true, restricted: false, id: { in: ids } },
     });
   }
 

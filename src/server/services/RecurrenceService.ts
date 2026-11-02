@@ -45,6 +45,7 @@ export class RecurrenceService {
       durationMin: slot.template.durationMin,
       capacity: slot.template.capacity,
       minCapacity: slot.template.minCapacity,
+      restricted: slot.restricted,
     }));
     if (data.length) await sessions.createManyIngoringExisting(data);
   }
@@ -114,7 +115,8 @@ export class RecurrenceService {
     if (!(await students.findById(studentId, academyId)))
       throw new AppError("Aluno não encontrado", 404);
     if (
-      (await schedule.countActiveSlots(academyId, slotIds)) !== slotIds.length
+      (await schedule.countSlotsForRecurrence(academyId, slotIds)) !==
+      slotIds.length
     )
       throw new AppError("Horario inválido ou inativo", 409);
 

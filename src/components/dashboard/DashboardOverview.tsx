@@ -26,6 +26,7 @@ export function DashboardOverview({
   name,
   dateLabel,
   compact = false,
+  financial = true,
 }: {
   data: DashboardData;
   nowMin: number; // minutos desde a meia-noite
@@ -33,6 +34,7 @@ export function DashboardOverview({
   name: string;
   dateLabel: string;
   compact?: boolean; // totalizadores mais baixos (prévia da landing)
+  financial?: boolean; // faturamento e pacotes vencendo: só gestores
 }) {
   const prev = d.revenue.previousMonth;
   const revenueDelta = prev ? (d.revenue.month - prev) / prev : null;
@@ -56,7 +58,7 @@ export function DashboardOverview({
       </div>
 
       {/* Totalizadores */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${financial ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}>
         <NextClass classes={d.today} nowMin={nowMin} compact={compact} />
         <KpiCard
           compact={compact}
@@ -74,33 +76,38 @@ export function DashboardOverview({
           delta={{ text: `+${d.activeStudents.newThisMonth}`, up: true }}
           detail="novos no mês"
         />
-        <KpiCard
-          compact={compact}
-          highlight
-          icon={Wallet}
-          label="Faturamento do mês"
-          value={brl.format(d.revenue.month)}
-          delta={
-            revenueDelta === null
-              ? undefined
-              : {
-                  text: `${revenueDelta >= 0 ? "+" : ""}${Math.round(revenueDelta * 100)}%`,
-                  up: revenueDelta >= 0,
-                }
-          }
-          detail={`${d.revenue.packagesSold} pacotes vendidos`}
-          trend={
-            d.revenue.byMonth.length
-              ? d.revenue.byMonth.map((m) => ({ ...m, text: `${m.label} ${brl.format(m.value)}` }))
-              : undefined
-          }
-        />
+        {financial && (
+          <KpiCard
+            compact={compact}
+            highlight
+            icon={Wallet}
+            label="Faturamento do mês"
+            value={brl.format(d.revenue.month)}
+            delta={
+              revenueDelta === null
+                ? undefined
+                : {
+                    text: `${revenueDelta >= 0 ? "+" : ""}${Math.round(revenueDelta * 100)}%`,
+                    up: revenueDelta >= 0,
+                  }
+            }
+            detail={`${d.revenue.packagesSold} pacotes vendidos`}
+            trend={
+              d.revenue.byMonth.length
+                ? d.revenue.byMonth.map((m) => ({ ...m, text: `${m.label} ${brl.format(m.value)}` }))
+                : undefined
+            }
+          />
+        )}
       </div>
 
-      <div className="grid items-start gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <ExpiringPackages packages={d.packages} />
+      <div className={`grid items-start gap-3 sm:gap-4 md:grid-cols-2 ${financial ? "xl:grid-cols-3" : ""}`}>
+        {financial && <ExpiringPackages packages={d.packages} />}
         <TodayClasses classes={d.today} />
-        <DispatchLog dispatches={d.dispatches} className="md:col-span-2 xl:col-span-1" />
+        <DispatchLog
+          dispatches={d.dispatches}
+          className={financial ? "md:col-span-2 xl:col-span-1" : undefined}
+        />
       </div>
     </div>
   );

@@ -1,8 +1,5 @@
 import { StudentPackageController } from "@/server/controllers/StudentPackageController";
-import {
-  authenticateRequest,
-  authorizeRequest,
-} from "@/server/middleware/AuthMiddleware";
+import { authorizeRequest } from "@/server/middleware/AuthMiddleware";
 import { Role } from "@prisma/client";
 import { NextResponse } from "next/server";
 
@@ -18,7 +15,7 @@ export async function POST(req: Request) {
 }
 
 export async function GET(req: Request) {
-  const { error, academyId } = authenticateRequest(req);
+  const { error, academyId } = await authorizeRequest(req);
   if (error) return error;
 
   const studentId = new URL(req.url).searchParams.get("studentId");

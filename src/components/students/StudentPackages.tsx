@@ -30,12 +30,14 @@ const statusColor: Record<StudentPackageStatus, string> = {
 export function StudentPackages({
   studentId,
   studentActive,
+  readOnly = false,
 }: {
   studentId: string;
   studentActive: boolean;
+  readOnly?: boolean; // professor só consulta
 }) {
   const { data: packages, isLoading } = useStudentPackages(studentId);
-  const { data: plans } = usePlans(true); // Só planos ativos
+  const { data: plans } = usePlans(true, !readOnly); // Só planos ativos
   const assign = useAssignPackage();
   const cancel = useCancelPackage(studentId);
   const danger = useConfirmAction();
@@ -92,7 +94,7 @@ export function StudentPackages({
                     style={{ width: `${(pkg.creditsRemaining / pkg.creditsTotal) * 100}%` }}
                   />
                 </div>
-                {pkg.status === "ACTIVE" && (
+                {!readOnly && pkg.status === "ACTIVE" && (
                   <Button
                     variant="destructive"
                     size="sm"
@@ -115,7 +117,7 @@ export function StudentPackages({
         </ul>
       )}
 
-      {studentActive && (
+      {!readOnly && studentActive && (
         <div className="border-t border-[var(--mv-line)] pt-4">
           <label
             htmlFor="assign-plan"

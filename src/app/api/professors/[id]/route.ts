@@ -1,8 +1,5 @@
 import { ProfessorController } from "@/server/controllers/ProfessorController";
-import {
-  authenticateRequest,
-  authorizeRequest,
-} from "@/server/middleware/AuthMiddleware";
+import { authorizeRequest } from "@/server/middleware/AuthMiddleware";
 import { Role } from "@prisma/client";
 
 const professorController = new ProfessorController();
@@ -10,7 +7,10 @@ const professorController = new ProfessorController();
 type Context = { params: Promise<{ id: string }> };
 
 export async function GET(req: Request, { params }: Context) {
-  const { error, academyId } = authenticateRequest(req);
+  const { error, academyId } = await authorizeRequest(req, [
+    Role.ADMIN,
+    Role.GESTOR,
+  ]);
   if (error) return error;
 
   const { id } = await params;

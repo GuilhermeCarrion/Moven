@@ -36,7 +36,7 @@ export function CreditsRing({
   return (
     <div
       role="img"
-      aria-label={`${free} ${free === 1 ? "crédito livre" : "créditos livres"}${reserved ? `, ${reserved} reservados na agenda fixa` : ""}`}
+      aria-label={`${free} ${free === 1 ? "crédito livre" : "créditos livres"}${reserved ? `, ${reserved} reservados` : ""}`}
       className="flex flex-shrink-0 flex-col items-center"
     >
       <span className="relative h-16 w-16">
@@ -83,7 +83,7 @@ export function CreditsRing({
   );
 }
 
-/** Saudação + anel de créditos (arco = livres, trilho = reservadas na agenda fixa). */
+/** Saudação + anel de créditos (arco = livres, trilho = reservadas). */
 export function StudentHeader() {
   const { student } = useStudentAuth();
   const { data } = useStudentCredits();
@@ -139,7 +139,7 @@ export function StudentHeader() {
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-[var(--mv-brand)]/35" /> {reserved}{" "}
-                {reserved === 1 ? "reservada" : "reservadas"} na agenda fixa
+                {reserved === 1 ? "reservada" : "reservadas"}
                 {data?.coveredUntil && ` · até ${ddmm(data.coveredUntil)}`}
               </span>
             </>

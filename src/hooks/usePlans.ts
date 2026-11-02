@@ -6,8 +6,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 const KEY = ["plans"];
 
-export function usePlans(onlyActive = false) {
+export function usePlans(onlyActive = false, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: [...KEY, { onlyActive }],
     queryFn: async () =>
       (

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { useConfirmAction } from "@/components/ui/confirm-dialog";
 import { StatTile } from "@/components/ui/stat-tile";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   useCreateStudent,
   useInactivateStudent,
@@ -77,7 +78,7 @@ function Credits({ s }: { s: Student }) {
 }
 
 /** Pacote em destaque no card do celular; tocar abre os pacotes do aluno. */
-function PackageBox({ s, onOpen }: { s: Student; onOpen: () => void }) {
+function PackageBox({ s, onOpen, canManage }: { s: Student; onOpen: () => void; canManage: boolean }) {
   const p = packageInfo(s);
   return (
     <button
@@ -110,7 +111,7 @@ function PackageBox({ s, onOpen }: { s: Student; onOpen: () => void }) {
           </span>
         </span>
       ) : (
-        <span className="text-sm">Atribuir pacote</span>
+        <span className="text-sm">{canManage ? "Atribuir pacote" : "Sem pacote"}</span>
       )}
     </button>
   );
@@ -135,6 +136,8 @@ const iconBtn =
   "flex h-10 w-10 items-center justify-center rounded-xl text-[var(--mv-text-soft)] transition-colors";
 
 export default function AlunosPage() {
+  const { user } = useAuth();
+  const canManage = user?.role !== "PROFESSOR"; // professor só consulta (a API também recusa)
   const { data: students, isLoading } = useStudents();
   const create = useCreateStudent();
   const inactivate = useInactivateStudent();
@@ -202,15 +205,17 @@ export default function AlunosPage() {
           <Package className="h-[18px] w-[18px]" />
         </button>
       )}
-      <button
-        onClick={() => setEditing(s)}
-        title="Editar"
-        aria-label={`Editar ${s.name}`}
-        className={`${iconBtn} hover:bg-[var(--mv-brand-50)] hover:text-[var(--mv-text)]`}
-      >
-        <Pencil className="h-[18px] w-[18px]" />
-      </button>
-      {s.active ? (
+      {canManage && (
+        <button
+          onClick={() => setEditing(s)}
+          title="Editar"
+          aria-label={`Editar ${s.name}`}
+          className={`${iconBtn} hover:bg-[var(--mv-brand-50)] hover:text-[var(--mv-text)]`}
+        >
+          <Pencil className="h-[18px] w-[18px]" />
+        </button>
+      )}
+      {!canManage ? null : s.active ? (
         <button
           onClick={() => onInactivate(s)}
           title="Inativar"
@@ -275,7 +280,11 @@ export default function AlunosPage() {
       <PageHeader
         eyebrow={`Alunos · ${ativos} ativos`}
         title="Alunos"
-        description="Cadastre alunos, atribua pacotes e acompanhe os créditos de cada um."
+        description={
+          canManage
+            ? "Cadastre alunos, atribua pacotes e acompanhe os créditos de cada um."
+            : "Consulte os alunos e os créditos de cada um."
+        }
       />
 
       <div className="grid grid-cols-3 gap-3 sm:gap-4">
@@ -288,9 +297,11 @@ export default function AlunosPage() {
         title="Lista de alunos"
         subtitle={`${filtered.length} ${filtered.length === 1 ? "aluno" : "alunos"}`}
         action={
-          <Button onClick={() => setCreating(true)}>
-            <Plus className="h-[18px] w-[18px]" /> Novo aluno
-          </Button>
+          canManage && (
+            <Button onClick={() => setCreating(true)}>
+              <Plus className="h-[18px] w-[18px]" /> Novo aluno
+            </Button>
+          )
         }
       >
         {/* Busca + filtro de inativos */}
@@ -387,7 +398,7 @@ export default function AlunosPage() {
                   <StatusChip active={s.active} />
                 </div>
                 <div className="mt-2.5 flex items-center gap-2 pl-[52px]">
-                  <PackageBox s={s} onOpen={() => setPackagesOf(s)} />
+                  <PackageBox s={s} onOpen={() => setPackagesOf(s)} canManage={canManage} />
                   {actions(s, false)}
                 </div>
               </li>
@@ -446,7 +457,11 @@ export default function AlunosPage() {
         description={packagesOf?.name}
       >
         {packagesOf && (
-          <StudentPackages studentId={packagesOf.id} studentActive={packagesOf.active} />
+          <StudentPackages
+            studentId={packagesOf.id}
+            studentActive={packagesOf.active}
+            readOnly={!canManage}
+          />
         )}
       </Modal>
       {danger.dialog}

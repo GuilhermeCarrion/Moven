@@ -2,7 +2,7 @@
 
 import { DashCard } from "@/components/dashboard/DashCard";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { selectCls } from "@/components/schedule/ClassSessionForm";
+import { RestrictedChip, RestrictedField, selectCls } from "@/components/schedule/ClassSessionForm";
 import { Button } from "@/components/ui/button";
 import { useConfirmAction } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
@@ -21,7 +21,7 @@ import {
 } from "@/hooks/useSettings";
 import { apiError } from "@/lib/apiError";
 import { WEEKDAYS } from "@/lib/schedule";
-import { Clock, Pencil, Plus, Power, Users } from "lucide-react";
+import { ChevronDown, Clock, Pencil, Plus, Power, Users } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { toast } from "sonner";
 
@@ -101,6 +101,7 @@ export default function ConfiguracoesPage() {
   const danger = useConfirmAction();
 
   const [showOff, setShowOff] = useState(false);
+  const [openDays, setOpenDays] = useState<number[]>([]);
   const [editing, setEditing] = useState<Slot | null>(null);
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
 
@@ -125,6 +126,7 @@ export default function ConfiguracoesPage() {
         time: fd.get("time"),
         templateId: fd.get("templateId"),
         professorId: fd.get("professorId"),
+        restricted: fd.has("restricted"),
       },
       {
         onSuccess: () =>
@@ -148,6 +150,7 @@ export default function ConfiguracoesPage() {
       time: String(fd.get("time")),
       templateId: String(fd.get("templateId")),
       professorId: String(fd.get("professorId")),
+      restricted: fd.has("restricted"),
     };
     // Só o que mudou: cada campo tem um efeito diferente nas aulas futuras
     const patch = Object.fromEntries(
@@ -165,6 +168,15 @@ export default function ConfiguracoesPage() {
         confirmLabel: "Mudar horário",
         action: save,
         success: "Horário alterado",
+      });
+
+    if (patch.restricted)
+      return danger.confirm({
+        title: "Tornar este horário restrito?",
+        message: `As próximas aulas de ${WEEKDAYS[s.weekday]} às ${s.time} somem do portal e quem tem esse horário na agenda fixa fica sem ele. Quem já tem reserva continua inscrito.`,
+        confirmLabel: "Tornar restrito",
+        action: save,
+        success: "Horário atualizado",
       });
 
     save().then(
@@ -268,13 +280,16 @@ export default function ConfiguracoesPage() {
             </div>
           </fieldset>
 
-          <div className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)_auto]">
+          <div className="grid items-end gap-3 sm:grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)]">
             <div>
               <Label htmlFor="slot-time">Horário</Label>
               <Input id="slot-time" name="time" type="time" required />
             </div>
             {refSelects("slot")}
-            <div className="flex gap-2 sm:justify-end">
+          </div>
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <RestrictedField name="restricted" />
+            <div className="flex flex-shrink-0 gap-2 sm:justify-end">
               <Button type="reset" variant="secondary">
                 Limpar
               </Button>
@@ -319,18 +334,44 @@ export default function ConfiguracoesPage() {
               : "Nenhum horário na grade ainda."}
           </p>
         ) : (
-          <div className="grid gap-x-3 gap-y-5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+          // Semana lado a lado só em tela larga (xl). Abaixo disso, cada dia abre e fecha como o card da agenda
+          <div className="grid items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 xl:gap-x-3 xl:gap-y-5">
             {WEEK_ORDER.map((wd) => {
               const slots = visible.filter((s) => s.weekday === wd);
+              const open = openDays.includes(wd);
               return (
                 // dia vazio só ocupa lugar quando dá para ver a semana inteira lado a lado
-                <section key={wd} className={slots.length ? "min-w-0" : "hidden min-w-0 xl:block"}>
-                  <h3 className="flex items-baseline justify-between gap-2 border-b border-[var(--mv-line)] pb-2">
-                    <span className="truncate font-bold text-[var(--mv-text)]">{WEEKDAYS[wd]}</span>
-                    <span className="mv-mono text-[11px] tabular-nums text-[var(--mv-text-soft)]">{slots.length}</span>
+                <section
+                  key={wd}
+                  className={`min-w-0 overflow-hidden rounded-2xl bg-[var(--mv-brand-50)] xl:overflow-visible xl:rounded-none xl:bg-transparent ${slots.length ? "" : "hidden xl:block"}`}
+                >
+                  <h3>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setOpenDays((d) => (open ? d.filter((x) => x !== wd) : [...d, wd]))
+                      }
+                      aria-expanded={open}
+                      className="flex w-full items-center gap-2 p-3.5 text-left xl:pointer-events-none xl:border-b xl:border-[var(--mv-line)] xl:p-0 xl:pb-2"
+                    >
+                      <span className="flex-shrink-0 font-bold text-[var(--mv-text)]">{WEEKDAYS[wd]}</span>
+                      {/* fechado: os horários já ficam à vista */}
+                      <span
+                        className={`min-w-0 flex-1 truncate text-sm tabular-nums text-[var(--mv-text-soft)] xl:hidden ${open ? "invisible" : ""}`}
+                      >
+                        {slots.map((s) => s.time).join(" · ")}
+                      </span>
+                      <span className="mv-mono ml-auto hidden text-[11px] tabular-nums text-[var(--mv-text-soft)] xl:inline">{slots.length}</span>
+                      <ChevronDown
+                        className={`h-[18px] w-[18px] flex-shrink-0 text-[var(--mv-text-soft)] transition-transform xl:hidden ${open ? "rotate-180" : ""}`}
+                      />
+                    </button>
                   </h3>
                   {slots.length ? (
-                    <ol className="relative mt-3 space-y-2 before:absolute before:bottom-6 before:left-[5px] before:top-6 before:w-px before:bg-[var(--mv-line)]">
+                    <div
+                      className={`border-t border-[var(--mv-line)] bg-[color-mix(in_srgb,var(--mv-text)_5%,var(--mv-surface))] p-3 xl:block xl:border-0 xl:bg-transparent xl:p-0 xl:pt-3 ${open ? "" : "hidden"}`}
+                    >
+                    <ol className="relative space-y-2 before:absolute before:bottom-6 before:left-[5px] before:top-6 before:w-px before:bg-[var(--mv-line)]">
                       {slots.map((s) => {
                         const t = templateOf(s);
                         return (
@@ -367,6 +408,11 @@ export default function ConfiguracoesPage() {
                               <span className="block truncate text-xs text-[var(--mv-text-soft)]">
                                 {s.professor.name}
                               </span>
+                              {s.restricted && (
+                                <span className="mt-2 mr-1 inline-block">
+                                  <RestrictedChip />
+                                </span>
+                              )}
                               {!s.active && (
                                 <span className="mt-2 inline-block rounded-full bg-slate-500/10 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                                   Desativado
@@ -377,6 +423,7 @@ export default function ConfiguracoesPage() {
                         );
                       })}
                     </ol>
+                    </div>
                   ) : (
                     <p className="mt-3 text-sm text-[var(--mv-text-soft)]">Sem aulas</p>
                   )}
@@ -528,6 +575,7 @@ export default function ConfiguracoesPage() {
               </div>
               {refSelects("edit", editing)}
             </div>
+            <RestrictedField name="restricted" defaultChecked={editing.restricted} />
             <p className="rounded-xl bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300">
               Mudar o dia ou a hora cancela as aulas futuras deste horário, com o crédito devolvido, e
               ele sai da agenda fixa dos alunos.

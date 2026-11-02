@@ -5,28 +5,33 @@ import { initials } from "@/components/layout/Sidebar";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ProfessorForm } from "@/components/professors/ProfessorForm";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
+import { PasswordInput } from "@/components/ui/password-input";
 import { useConfirmAction } from "@/components/ui/confirm-dialog";
 import { StatTile } from "@/components/ui/stat-tile";
 import {
   useCreateProfessor,
+  useCreateProfessorAccess,
   useDeleteProfessor,
   useProfessors,
   useDeleteProfessorPermanently,
   useReactivateProfessor,
   useUpdateProfessor,
 } from "@/hooks/useProfessors";
+import { useResetUserPassword } from "@/hooks/useUsers";
 import { apiError } from "@/lib/apiError";
 import { formatCpf, formatPhone } from "@/lib/format";
 import { Professor } from "@/types/models";
 import { GraduationCap, KeyRound, Pencil, Plus, Search, Trash2, UserCheck, UserRoundX, UserX } from "lucide-react";
-import { useState } from "react";
+import { FormEvent, useState } from "react";
 import { toast } from "sonner";
 
 const iconBtn =
   "flex h-10 w-10 items-center justify-center rounded-xl text-[var(--mv-text-soft)] transition-colors";
 
-/** Professor com login próprio (vínculo com User) vê o painel. */
+/** Professor com login próprio (vínculo com User) vê o painel; o login pode ser inativado em Usuários. */
 function AccessChip({ p }: { p: Professor }) {
   if (!p.active)
     return (
@@ -34,13 +39,13 @@ function AccessChip({ p }: { p: Professor }) {
         Inativo
       </span>
     );
-  return p.userId ? (
+  return p.user?.active ? (
     <span className="rounded-full bg-[var(--mv-brand-100)] px-2.5 py-1 text-xs font-semibold text-[var(--mv-brand-700)]">
       Acesso ao painel
     </span>
   ) : (
     <span className="rounded-full bg-slate-500/10 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
-      Sem acesso
+      {p.user ? "Acesso inativo" : "Sem acesso"}
     </span>
   );
 }
@@ -52,9 +57,12 @@ export default function ProfessoresPage() {
   const danger = useConfirmAction();
   const create = useCreateProfessor();
   const remove = useDeleteProfessor();
+  const createAccess = useCreateProfessorAccess();
+  const resetPassword = useResetUserPassword();
 
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<Professor | null>(null);
+  const [accessOf, setAccessOf] = useState<Professor | null>(null);
   const [search, setSearch] = useState("");
   const [showInactive, setShowInactive] = useState(false);
 
@@ -69,12 +77,12 @@ export default function ProfessoresPage() {
     .sort((a, b) => Number(b.active) - Number(a.active));
 
   const total = professors.length;
-  const withAccess = professors.filter((p) => p.userId).length;
+  const withAccess = professors.filter((p) => p.user?.active).length;
 
   const onInactivate = (p: Professor) =>
     danger.confirm({
       title: "Inativar professor?",
-      message: `${p.name} sai da lista de ativos e não pode mais ser escolhido nas aulas. Dá pra reativar depois.`,
+      message: `${p.name} sai da lista de ativos e não pode mais ser escolhido nas aulas${p.userId ? ", e perde o acesso ao painel na hora" : ""}. Dá pra reativar depois.`,
       confirmLabel: "Inativar",
       action: () => remove.mutateAsync(p.id),
       success: "Professor inativado",
@@ -85,8 +93,39 @@ export default function ProfessoresPage() {
       onError: (e) => toast.error(apiError(e)),
     });
 
+  const onSubmitAccess = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!accessOf) return;
+    const fd = new FormData(e.currentTarget);
+    const password = String(fd.get("password"));
+    const done = (msg: string) => ({
+      onSuccess: () => {
+        toast.success(msg);
+        setAccessOf(null);
+      },
+      onError: (err: unknown) => toast.error(apiError(err)),
+    });
+    if (accessOf.user)
+      resetPassword.mutate({ id: accessOf.user.id, password }, done("Senha redefinida"));
+    else
+      createAccess.mutate(
+        { id: accessOf.id, email: String(fd.get("email")), password },
+        done("Acesso criado"),
+      );
+  };
+
   const actions = (p: Professor) => (
     <div className="flex justify-end gap-1">
+      {p.active && (
+        <button
+          onClick={() => setAccessOf(p)}
+          title={p.user ? "Redefinir senha" : "Criar acesso"}
+          aria-label={`${p.user ? "Redefinir senha de" : "Criar acesso para"} ${p.name}`}
+          className={`${iconBtn} bg-[var(--mv-brand-50)] text-[var(--mv-brand-700)] hover:bg-[var(--mv-brand-100)]`}
+        >
+          <KeyRound className="h-[18px] w-[18px]" />
+        </button>
+      )}
       <button
         onClick={() => setEditing(p)}
         title="Editar"
@@ -141,13 +180,13 @@ export default function ProfessoresPage() {
     </span>
   );
 
-  // Rodapé dos modais: o botão envia o ProfessorForm pelo id ("professor-form")
-  const formFooter = (onCancel: () => void, pending: boolean, label: string) => (
+  // Rodapé dos modais: o botão envia o formulário pelo id
+  const formFooter = (onCancel: () => void, pending: boolean, label: string, form = "professor-form") => (
     <>
       <Button variant="secondary" onClick={onCancel} className="hidden sm:inline-flex">
         Cancelar
       </Button>
-      <Button type="submit" form="professor-form" disabled={pending} className="w-full sm:w-auto sm:min-w-44">
+      <Button type="submit" form={form} disabled={pending} className="w-full sm:w-auto sm:min-w-44">
         {pending ? "Salvando..." : label}
       </Button>
     </>
@@ -164,7 +203,7 @@ export default function ProfessoresPage() {
       <PageHeader
         eyebrow={`Professores · ${total} ${total === 1 ? "ativo" : "ativos"}`}
         title="Professores"
-        description="Cadastre os professores que dão aula na academia. Quem tem login também acessa o painel."
+        description="Cadastre os professores que dão aula na academia e crie o acesso de quem usa o painel."
       />
 
       <div className="grid grid-cols-3 gap-3 sm:gap-4">
@@ -318,6 +357,49 @@ export default function ProfessoresPage() {
               })
             }
           />
+        )}
+      </Modal>
+      <Modal
+        open={!!accessOf}
+        onClose={() => setAccessOf(null)}
+        title={accessOf?.user ? "Redefinir senha" : "Criar acesso ao painel"}
+        description={accessOf?.name}
+        footer={formFooter(
+          () => setAccessOf(null),
+          createAccess.isPending || resetPassword.isPending,
+          accessOf?.user ? "Redefinir senha" : "Criar acesso",
+          "access-form",
+        )}
+      >
+        {accessOf && (
+          <form id="access-form" key={accessOf.id} onSubmit={onSubmitAccess} className="space-y-4">
+            {accessOf.user ? (
+              <p className="text-sm text-[var(--mv-text-soft)]">
+                E-mail de acesso:{" "}
+                <span className="font-semibold text-[var(--mv-text)]">{accessOf.user.email}</span>
+              </p>
+            ) : (
+              <div>
+                <Label htmlFor="access-email">E-mail</Label>
+                <Input id="access-email" name="email" type="email" autoComplete="off" placeholder="nome@email.com" required />
+              </div>
+            )}
+            <div>
+              <Label htmlFor="access-password">{accessOf.user ? "Nova senha" : "Senha inicial"}</Label>
+              <PasswordInput
+                id="access-password"
+                name="password"
+                autoComplete="new-password"
+                placeholder="mín. 8 caracteres"
+                minLength={8}
+                required
+              />
+            </div>
+            <p className="text-sm text-[var(--mv-text-soft)]">
+              Repasse a senha para o professor; ele pode trocar no perfil. Não há recuperação de senha:
+              se ele esquecer, a academia define outra aqui.
+            </p>
+          </form>
         )}
       </Modal>
       {danger.dialog}

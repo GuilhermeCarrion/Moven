@@ -1,11 +1,18 @@
 import {
+  ProfessorAccessSchema,
   ProfessorSchema,
   ProfessorUpdateSchema,
 } from "@/schemas/professor.schema";
 import { ProfessorRepository } from "../repositories/ProfessorRepository";
+import { SessionRepository } from "../repositories/SessionRepository";
+import { UserRepository } from "../repositories/UserRepository";
 import { AppError } from "@/lib/errors";
+import { Role } from "@prisma/client";
+import bcrypt from "bcryptjs";
 
 const repository = new ProfessorRepository();
+const users = new UserRepository();
+const sessions = new SessionRepository();
 
 export class ProfessorService {
   async create(data: ProfessorSchema, academyId: string) {
@@ -47,10 +54,41 @@ export class ProfessorService {
         );
     }
 
-    return await repository.update(
+    const updated = await repository.update(
       id,
       reactivating ? { ...data, deletedAt: null } : data,
     );
+
+    // O login acompanha o professor: mesmo nome, e reativar devolve o acesso
+    if (professor.userId)
+      await users.update(professor.userId, {
+        name: data.name,
+        active: reactivating ? true : undefined,
+      });
+
+    return updated;
+  }
+
+  // Login do professor, criado pela academia. Sem recuperação: se esquecer, ela define outra senha
+  async createAccess(
+    id: string,
+    data: ProfessorAccessSchema,
+    academyId: string,
+  ) {
+    const professor = await repository.findById(id, academyId);
+    if (!professor) throw new AppError("Professor não encontrado", 404);
+    if (professor.userId)
+      throw new AppError("Este professor já tem acesso ao painel", 409);
+    if (await users.findByEmail(data.email))
+      throw new AppError("Já existe um usuário com esse e-mail", 409);
+
+    await repository.createAccess(id, {
+      name: professor.name,
+      email: data.email,
+      password: await bcrypt.hash(data.password, 10),
+      role: Role.PROFESSOR,
+      academyId,
+    });
   }
 
   async delete(id: string, academyId: string) {
@@ -67,7 +105,15 @@ export class ProfessorService {
       );
     }
 
-    return await repository.softDelete(id);
+    const deleted = await repository.softDelete(id);
+
+    // Inativar o professor corta o acesso na hora
+    if (professor.userId) {
+      await users.update(professor.userId, { active: false });
+      await sessions.deleteAllForUser(professor.userId);
+    }
+
+    return deleted;
   }
 
   // Exclusão definitiva: só inativo, sem aula, sem horário na grade e sem login

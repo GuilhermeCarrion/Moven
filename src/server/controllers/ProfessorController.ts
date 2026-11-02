@@ -1,5 +1,6 @@
 import { AppError, handleError } from "@/lib/errors";
 import {
+  professorAccessSchema,
   professorSchema,
   professorUpdateSchema,
   ProfessorUpdateSchema,
@@ -30,13 +31,37 @@ export class ProfessorController {
     }
   }
 
-  async index(academyId: string, includeInactive = false) {
+  // namesOnly: professor logado só precisa dos nomes para escolher nas aulas, não do CPF dos colegas
+  async index(academyId: string, includeInactive = false, namesOnly = false) {
     try {
       const professors = await professorService.list(
         academyId,
         includeInactive,
       );
-      return NextResponse.json(professors, { status: 200 });
+      return NextResponse.json(
+        namesOnly
+          ? professors.map(({ id, name, active }) => ({ id, name, active }))
+          : professors,
+        { status: 200 },
+      );
+    } catch (error) {
+      return handleError(error);
+    }
+  }
+
+  async createAccess(req: Request, id: string, academyId: string) {
+    try {
+      const parsed = professorAccessSchema.safeParse(await req.json());
+
+      if (!parsed.success) {
+        throw new AppError(
+          "Dados inválidos: " + parsed.error.issues[0].message,
+          400,
+        );
+      }
+
+      await professorService.createAccess(id, parsed.data, academyId);
+      return NextResponse.json({ ok: true }, { status: 201 });
     } catch (error) {
       return handleError(error);
     }

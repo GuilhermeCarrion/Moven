@@ -42,6 +42,15 @@ export function useUpdateProfessor(id: string) {
   });
 }
 
+export function useCreateProfessorAccess() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...data }: { id: string; email: string; password: string }) =>
+      apiPrivate.post(`/professors/${id}/access`, data),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  });
+}
+
 export function useDeleteProfessor() {
   const qc = useQueryClient();
   return useMutation({

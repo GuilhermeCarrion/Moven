@@ -69,6 +69,7 @@ export class ScheduleService {
       time: string;
       professorId: string;
       templateId: string;
+      restricted?: boolean;
     },
   ) {
     const { weekdays, ...slot } = data;
@@ -90,7 +91,12 @@ export class ScheduleService {
   async updateSlot(
     id: string,
     academyId: string,
-    data: SlotRefs & { active?: boolean; weekday?: number; time?: string },
+    data: SlotRefs & {
+      active?: boolean;
+      weekday?: number;
+      time?: string;
+      restricted?: boolean;
+    },
     actor: Actor,
   ) {
     const slot = await repo.findSlotById(id, academyId);
@@ -149,6 +155,14 @@ export class ScheduleService {
         { ...ofSlot, templateId: slot.templateId },
         fromTemplate(template),
       );
+    if (data.restricted !== undefined && data.restricted !== slot.restricted) {
+      await sessions.updateFuture(
+        { ...ofSlot, restricted: slot.restricted },
+        { restricted: data.restricted },
+      );
+      // Restrita não tem agenda fixa. Quem já tem reserva continua inscrito
+      if (data.restricted) await recurrences.deactivateBySlot(id);
+    }
     if (data.active === false && slot.active)
       await this.closeFutureSessions(
         id,

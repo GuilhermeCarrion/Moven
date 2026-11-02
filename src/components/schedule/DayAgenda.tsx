@@ -5,6 +5,7 @@ import { initials } from "@/components/layout/Sidebar";
 import { ClassSession } from "@/types/models";
 import { AlertTriangle, ChevronDown } from "lucide-react";
 import { Fragment, useState } from "react";
+import { RestrictedChip } from "./ClassSessionForm";
 import { SessionDetail } from "./SessionDetail";
 
 const hhmm = (d: Date) =>
@@ -158,6 +159,7 @@ export function DayAgenda({
                         >
                           {s.name}
                         </p>
+                        {s.restricted && state !== "cancelled" && <RestrictedChip />}
                         {state !== "next" && (
                           <span className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${chip[state].cls}`}>
                             {state === "now" && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />}
@@ -206,7 +208,7 @@ export function DayAgenda({
 
                     {open && (
                       // cinza neutro (texto 5% na superfície): marca onde o card termina nos dois temas
-                      <div className="border-t border-[var(--mv-line)] bg-[color-mix(in_oklch,var(--mv-text)_5%,var(--mv-surface))] p-3 sm:p-3.5">
+                      <div className="border-t border-[var(--mv-line)] bg-[color-mix(in_srgb,var(--mv-text)_5%,var(--mv-surface))] p-3 sm:p-3.5">
                         <SessionDetail session={s} />
                       </div>
                     )}

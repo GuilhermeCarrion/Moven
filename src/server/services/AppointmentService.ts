@@ -16,7 +16,7 @@ import {
 } from "../repositories/AppointmentEventRepository";
 import { CreditService } from "./CreditService";
 import { CancelReason } from "@prisma/client";
-import { formatClassTime } from "@/lib/schedule";
+import { ATTENDANCE_WINDOW_MIN, formatClassTime } from "@/lib/schedule";
 
 const appointmentRepository = new AppointmentRepository();
 const sessionRepository = new ClassSessionRepository();
@@ -25,8 +25,6 @@ const packageRepository = new StudentPackageRepository();
 const eventRepository = new AppointmentEventRepository();
 const jobService = new JobService();
 const creditService = new CreditService();
-
-const ATTENDANCE_WINDOW_MIN = 30; // Presença só na janela aproximadamente 30min
 
 const SYSTEM: Actor = { type: "SYSTEM" };
 

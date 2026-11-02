@@ -20,3 +20,10 @@ export const professorUpdateSchema = professorSchema
   .extend({ active: z.literal(true).optional() });
 
 export type ProfessorUpdateSchema = z.infer<typeof professorUpdateSchema>;
+
+export const professorAccessSchema = z.object({
+  email: z.string().trim().email("Email inválido"),
+  password: z.string().min(8, "Senha deve ter no mínimo 8 caracteres"),
+});
+
+export type ProfessorAccessSchema = z.infer<typeof professorAccessSchema>;

@@ -1,5 +1,6 @@
 import { ProfessorSchema } from "@/schemas/professor.schema";
 import { prisma } from "@/lib/prisma";
+import { Role } from "@prisma/client";
 
 export class ProfessorRepository {
   async create(data: ProfessorSchema & { academyId: string }) {
@@ -16,6 +17,7 @@ export class ProfessorRepository {
   async findAll(academyId: string, includeInactive = false) {
     return await prisma.professor.findMany({
       where: { academyId, ...(includeInactive ? {} : { deletedAt: null }) },
+      include: { user: { select: { id: true, email: true, active: true } } },
       orderBy: { name: "asc" },
     });
   }
@@ -36,6 +38,24 @@ export class ProfessorRepository {
     return await prisma.professor.update({
       where: { id },
       data,
+    });
+  }
+
+  // Uma instrução só: o login nasce já vinculado ao professor
+  async createAccess(
+    id: string,
+    user: {
+      name: string;
+      email: string;
+      password: string;
+      role: Role;
+      academyId: string;
+    },
+  ) {
+    return await prisma.professor.update({
+      where: { id },
+      data: { user: { create: user } },
+      select: { id: true },
     });
   }
 

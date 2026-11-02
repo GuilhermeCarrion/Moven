@@ -6,6 +6,7 @@ const fields = z.object({
   capacity: z.number().int().positive("Capacidade deve ser maior que zero"),
   durationMin: z.number().int().positive().optional(),
   minCapacity: z.number().int().positive().optional(),
+  restricted: z.boolean().optional(),
 });
 
 const minFits = (d: { capacity: number; minCapacity?: number }) =>

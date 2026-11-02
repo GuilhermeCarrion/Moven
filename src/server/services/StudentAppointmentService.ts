@@ -32,20 +32,22 @@ export class StudentAppointmentService {
     );
     const bySession = new Map(mine.map((a) => [a.classSessionId, a]));
 
-    return sessions.map((s) => {
-      const appt = bySession.get(s.id) ?? null;
-      return {
-        id: s.id,
-        name: s.name,
-        startAt: s.startAt,
-        durationMin: s.durationMin,
-        capacity: s.capacity,
-        booked: s._count.appointments,
-        professorName: s.professor?.name ?? null,
-        status: s.status,
-        myAppointment: appt ? { id: appt.id, status: appt.status } : null,
-      };
-    });
+    return sessions
+      .filter((s) => !s.restricted || bySession.has(s.id)) // restrita: só quem está inscrito vê
+      .map((s) => {
+        const appt = bySession.get(s.id) ?? null;
+        return {
+          id: s.id,
+          name: s.name,
+          startAt: s.startAt,
+          durationMin: s.durationMin,
+          capacity: s.capacity,
+          booked: s._count.appointments,
+          professorName: s.professor?.name ?? null,
+          status: s.status,
+          myAppointment: appt ? { id: appt.id, status: appt.status } : null,
+        };
+      });
   }
 
   // Histórico + futuras do próprio aluno (Minhas Aulas)
@@ -71,6 +73,7 @@ export class StudentAppointmentService {
     classSessionId: string,
     releaseAppointmentId?: string,
   ) {
+    await this.findBookable(classSessionId, academyId);
     return await appointmentService.create(
       { studentId, classSessionId },
       academyId,
@@ -143,8 +146,7 @@ export class StudentAppointmentService {
 
   // Antes de reservar: a aula fica coberta? Se tirar a cobertura de outra, quais o aluno pode liberar
   async preview(studentId: string, academyId: string, classSessionId: string) {
-    const session = await sessionRepository.findById(classSessionId, academyId);
-    if (!session) throw new AppError("Aula não encontrada", 404);
+    const session = await this.findBookable(classSessionId, academyId);
 
     const check = await credits.checkNewReservation(
       studentId,
@@ -179,7 +181,7 @@ export class StudentAppointmentService {
     ]);
     return {
       slots: slots
-        .filter((s) => s.active)
+        .filter((s) => s.active && !s.restricted)
         .map((s) => ({
           id: s.id,
           weekday: s.weekday,
@@ -196,6 +198,14 @@ export class StudentAppointmentService {
       type: "STUDENT",
       id: studentId,
     });
+  }
+
+  // Aula restrita não existe para o aluno: quem inscreve é a academia
+  private async findBookable(classSessionId: string, academyId: string) {
+    const session = await sessionRepository.findById(classSessionId, academyId);
+    if (!session || session.restricted)
+      throw new AppError("Aula não encontrada", 404);
+    return session;
   }
 
   // Propriedade: o agendamento tem que ser do próprio aluno

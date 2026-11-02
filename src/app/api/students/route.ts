@@ -1,8 +1,5 @@
 import { StudentController } from "@/server/controllers/StudentController";
-import {
-  authenticateRequest,
-  authorizeRequest,
-} from "@/server/middleware/AuthMiddleware";
+import { authorizeRequest } from "@/server/middleware/AuthMiddleware";
 import { Role } from "@prisma/client";
 
 const studentController = new StudentController();
@@ -18,7 +15,7 @@ export async function POST(req: Request) {
 }
 
 export async function GET(req: Request) {
-  const { error, academyId } = authenticateRequest(req);
+  const { error, academyId } = await authorizeRequest(req);
   if (error) return error;
 
   return studentController.index(academyId);

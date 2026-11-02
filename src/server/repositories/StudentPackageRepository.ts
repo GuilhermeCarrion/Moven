@@ -26,6 +26,7 @@ export class StudentPackageRepository {
       where: { studentId, academyId },
       orderBy: { createdAt: "desc" },
       include: { plan: { select: { name: true } } },
+      omit: { price: true }, // a tela não usa e o professor também consulta esta lista
     });
   }
 

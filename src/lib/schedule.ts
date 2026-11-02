@@ -3,6 +3,7 @@
 const OFFSET = "-03:00";
 const OFFSET_MS = 3 * 3_600_000;
 export const HORIZON_DAYS = 30;
+export const ATTENDANCE_WINDOW_MIN = 30; // presença: de 30 min antes até 30 min depois da aula
 
 // Índice igual ao weekday da grade (0 = domingo, como o getDay do JS)
 export const WEEKDAYS = [

@@ -88,6 +88,7 @@ export class ClassSessionRepository {
       where: {
         academyId,
         status: "OPEN",
+        restricted: false, // agenda fixa não reserva aula restrita
         scheduleSlotId: { in: slotIds },
         startAt: { gt: from, lte: to },
       },

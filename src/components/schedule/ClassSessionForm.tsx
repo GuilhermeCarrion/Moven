@@ -7,7 +7,8 @@ import { useForm } from "react-hook-form";
 import z from "zod";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Lock } from "lucide-react";
+import { ComponentProps } from "react";
 
 const formSchema = z
   .object({
@@ -17,6 +18,7 @@ const formSchema = z
     durationMin: z.coerce.number().int().positive("Duração inválida"),
     capacity: z.coerce.number().int().positive("Capacidade inválida"),
     minCapacity: z.coerce.number().int().positive("Mínimo inválido"),
+    restricted: z.boolean(),
   })
   .refine((d) => d.minCapacity <= d.capacity, {
     message: "O mínimo não pode passar da capacidade",
@@ -42,6 +44,27 @@ function defaultStartDatetime() {
 export const selectCls =
   "h-11 w-full min-w-0 rounded-xl border border-[var(--mv-line)] bg-[var(--mv-field)] px-3 text-base text-[var(--mv-text)] outline-none focus-visible:border-[var(--mv-brand)] focus-visible:ring-4 focus-visible:ring-[var(--mv-brand)]/15";
 
+export const RestrictedChip = () => (
+  <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-[var(--mv-brand-100)] px-2 py-0.5 text-[11px] font-semibold text-[var(--mv-brand-700)]">
+    <Lock className="h-3 w-3" aria-hidden /> Restrita
+  </span>
+);
+
+/** O mesmo campo no form da aula e na grade. */
+export function RestrictedField(props: ComponentProps<"input">) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[var(--mv-line)] p-3 transition-colors hover:bg-[var(--mv-brand-50)]">
+      <input type="checkbox" className="mt-0.5 h-5 w-5 flex-shrink-0 accent-[var(--mv-brand)]" {...props} />
+      <span className="min-w-0">
+        <span className="block text-sm font-semibold text-[var(--mv-text)]">Aula restrita</span>
+        <span className="mt-0.5 block text-xs text-[var(--mv-text-soft)]">
+          Não aparece no portal nem na agenda fixa. Só vê a aula quem a academia inscrever.
+        </span>
+      </span>
+    </label>
+  );
+}
+
 export function ClassSessionForm({ onSubmit, formId = "class-session-form", session }: Props) {
   const { data: professors } = useProfessors();
   const {
@@ -58,12 +81,14 @@ export function ClassSessionForm({ onSubmit, formId = "class-session-form", sess
           durationMin: session.durationMin,
           capacity: session.capacity,
           minCapacity: session.minCapacity,
+          restricted: session.restricted ?? false,
           startAt: session.startAt,
         }
       : {
           durationMin: 60,
           capacity: 12,
           minCapacity: 3,
+          restricted: false,
           startAt: defaultStartDatetime(),
         },
   });
@@ -157,6 +182,7 @@ export function ClassSessionForm({ onSubmit, formId = "class-session-form", sess
             )}
           </div>
         </div>
+        <RestrictedField {...register("restricted")} />
       </fieldset>
     </form>
   );

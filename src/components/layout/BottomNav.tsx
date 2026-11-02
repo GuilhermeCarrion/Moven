@@ -5,21 +5,17 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import {
   Calendar,
   ChevronRight,
-  ClipboardList,
-  GraduationCap,
   LayoutDashboard,
   LogOut,
   MessageSquare,
   MoreHorizontal,
-  ShieldCheck,
   Users,
-  Settings,
   X,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { initials, roleLabel, VERSION } from "./Sidebar";
+import { initials, navItems, roleLabel, VERSION } from "./Sidebar";
 
 // exportado para a prévia da landing (painel no celular)
 export const primary = [
@@ -29,22 +25,7 @@ export const primary = [
   { label: "Mensagens", href: "/mensagens", icon: MessageSquare },
 ];
 
-const extra = [
-  { label: "Professores", href: "/professores", icon: GraduationCap },
-  { label: "Planos", href: "/planos", icon: ClipboardList },
-  {
-    label: "Usuários",
-    href: "/usuarios",
-    icon: ShieldCheck,
-    roles: ["ADMIN", "GESTOR"],
-  },
-  {
-    label: "Configurações",
-    href: "/configuracoes",
-    icon: Settings,
-    roles: ["ADMIN", "GESTOR"],
-  },
-];
+const extra = navItems.filter((i) => !primary.some((p) => p.href === i.href));
 
 export function BottomNav({
   user,

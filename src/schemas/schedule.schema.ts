@@ -30,6 +30,7 @@ export const slotSchema = z.object({
   time,
   professorId: z.string().uuid("Selecione um professor"),
   templateId: z.string().uuid("Selecione um template"),
+  restricted: z.boolean().optional(),
 });
 
 export const slotUpdateSchema = z
@@ -39,5 +40,6 @@ export const slotUpdateSchema = z
     templateId: z.string().uuid(),
     weekday,
     time,
+    restricted: z.boolean(),
   })
   .partial();

@@ -1,8 +1,5 @@
 import { ClassSessionController } from "@/server/controllers/ClassSessionController";
-import {
-  authenticateRequest,
-  authorizeRequest,
-} from "@/server/middleware/AuthMiddleware";
+import { authorizeRequest } from "@/server/middleware/AuthMiddleware";
 import { Role } from "@prisma/client";
 
 const classSessionController = new ClassSessionController();
@@ -19,7 +16,7 @@ export async function POST(req: Request) {
 }
 
 export async function GET(req: Request) {
-  const { error, academyId } = authenticateRequest(req);
+  const { error, academyId } = await authorizeRequest(req);
   if (error) return error;
 
   return classSessionController.index(req, academyId!);
