@@ -5,7 +5,8 @@ import { Job, JobType } from "@prisma/client";
 
 const inbox = new InboxService();
 
-type JobHandler = (job: Job) => Promise<void>;
+// "skipped": não havia o que enviar (ex.: reserva cancelada). Não pode aparecer como enviado
+type JobHandler = (job: Job) => Promise<void | "skipped">;
 
 // Cada tipo de job executa sua função. FAKE por enquanto
 export const handlers: Record<JobType, JobHandler> = {
@@ -24,7 +25,7 @@ export const handlers: Record<JobType, JobHandler> = {
 
     // Pula se aula não esta mais pendente ou se ja começou.
     if (appt?.status !== "BOOKED" || appt.classSession.startAt <= new Date())
-      return;
+      return "skipped";
 
     const p = job.payload as { to: string; studentName: string; time: string };
 
@@ -62,7 +63,7 @@ export const handlers: Record<JobType, JobHandler> = {
           select: { status: true, studentId: true, expiresAt: true },
         })
       : null;
-    if (pkg?.status !== "ACTIVE") return;
+    if (pkg?.status !== "ACTIVE") return "skipped";
 
     const renewed = await prisma.studentPackage.findFirst({
       where: {
@@ -72,7 +73,7 @@ export const handlers: Record<JobType, JobHandler> = {
       },
       select: { id: true },
     });
-    if (renewed) return;
+    if (renewed) return "skipped";
 
     const p = job.payload as {
       to: string;

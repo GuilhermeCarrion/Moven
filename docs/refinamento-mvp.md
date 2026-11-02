@@ -32,8 +32,8 @@
 | 4 | Agendamentos: cancelar e editar uma aula específica | Direto | ✅ |
 | 5 | Aulas restritas | Direto | ✅ |
 | 6 | Acesso de professores | Direto | ✅ |
-| 7 | Cor da academia | Direto | ⏳ |
-| 8 | Dashboard real + filtro mensal | Direto | ⏳ |
+| 7 | Cor da academia | Direto | ✅ |
+| 8 | Dashboard real + filtro mensal | Direto | ✅ |
 | 9 | Staging: `migrate deploy` + push + teste | — | ⏳ |
 
 ## Decisões por bloco
@@ -127,7 +127,30 @@
 - Hoje a dashboard está zerada (não existe `GET /api/dashboard`): construir os dados.
 - Filtro **mensal** (escolha de período fica para o futuro).
 - Faturamento pelo **preço congelado no pacote** (bloco 2). Card de faturamento **só para gestores**.
-- Professor vê aulas e disparos; faturamento e pacotes vencendo ficam só para gestores.
+- Professor vê aulas e disparos; faturamento e pacotes vencendo ficam só para gestores. A API nem busca
+  esses dados para ele (`GET /api/dashboard`).
+- **O filtro de mês muda:** faturamento, pacotes vendidos, gráfico de 6 meses, alunos novos e disparos.
+  **Não muda:** aulas de hoje, próxima aula, total de alunos ativos e pacotes pedindo atenção (são o agora).
+- **Faturamento:** soma do preço dos pacotes vendidos no mês. Pacote **cancelado sai da conta** (também do
+  mês em que foi vendido) e pacote de **preço zero não é venda**.
+- **Pacotes pedindo atenção:** um por aluno ativo. Vencido há até 30 dias, sem créditos ou vencendo em até
+  7 dias. Quem renovou não aparece.
+- **Últimos disparos:** só o que saiu ou falhou. O worker agora separa job pulado (reserva cancelada, pacote
+  renovado): continua SENT, mas sem `sentAt`. Jobs antigos pulados ficaram com `sentAt` e ainda aparecem
+  como enviados. "Na fila" conta os das próximas 24h.
+
+### Campos com máscara (pedido na mesma leva do bloco 7)
+- Data, hora, CPF e telefone são digitados só com números e a máscara é **só da tela**
+  (`masked()` em `lib/format.ts`). O seletor nativo de data saiu: no iOS e no Android era difícil de usar.
+- O que sai para a API não muda: CPF e telefone só com dígitos, nascimento `AAAA-MM-DD`, aula em ISO.
+  A conversão fica em `schemas/fields.ts`. A API agora só aceita nascimento `AAAA-MM-DD`.
+- O máximo do zod é o máximo do campo: não dá para digitar além. Altura até 3 dígitos; peso até
+  3 dígitos e 1 decimal.
+- `lib/format.check.ts` cobre máscaras, datas impossíveis e a ida e volta até o login do portal.
+
+### Agendamentos (mesma leva)
+- O botão de criar aula fica no card do dia e o formulário já vem com o dia escolhido. Hoje vem com
+  agora + 5 min; outro dia vem sem hora, para ninguém salvar um horário que não escolheu.
 
 ## Pendentes de confirmação
 

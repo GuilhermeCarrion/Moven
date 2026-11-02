@@ -13,7 +13,7 @@ import {
   StudentProfileUpdateSchema,
 } from "@/schemas/studentProfile.schema";
 import { apiError } from "@/lib/apiError";
-import { formatCpf, formatPhone } from "@/lib/format";
+import { formatCpf, formatPhone, limitNumber } from "@/lib/format";
 import { LogOut } from "lucide-react";
 import { DashCard } from "@/components/dashboard/DashCard";
 import { PackageCard } from "@/components/student/PackageCard";
@@ -90,6 +90,7 @@ export default function PerfilPage() {
                 type="number"
                 inputMode="decimal"
                 step="0.1"
+                onInput={limitNumber(3, 1)}
                 {...register("weightKg", { valueAsNumber: true })}
               />
               {errors.weightKg && <p className={err}>{errors.weightKg.message}</p>}
@@ -100,6 +101,7 @@ export default function PerfilPage() {
                 id="st-height"
                 type="number"
                 inputMode="numeric"
+                onInput={limitNumber(3)}
                 {...register("heightCm", { valueAsNumber: true })}
               />
               {errors.heightCm && <p className={err}>{errors.heightCm.message}</p>}

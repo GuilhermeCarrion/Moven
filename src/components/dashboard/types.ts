@@ -42,4 +42,5 @@ export type DashboardData = {
   today: DashboardClass[];
   packages: DashboardPackage[];
   dispatches: DashboardDispatch[];
+  queuedDispatches?: number; // na fila para as próximas 24h
 };

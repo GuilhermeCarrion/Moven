@@ -101,10 +101,13 @@ Navegação (sidebar, topbar, bottom nav), modais e cards de atalho. Dados ficam
 
 Depois do login, defina `--mv-brand` com a cor da academia no container `.mv-app` do painel.
 Os derivados se recalculam sozinhos. Landing e login usam sempre o azul Moven.
+A cor vem de `Academy.brandColor` e se escolhe em Configurações (`BrandColorCard`); as paletas ficam em `lib/brand.ts`.
 
 ## 11. Componentes compartilhados e telas
 
 - `Button`, `Input`, `PasswordInput`, `Label` e `Modal` já usam os tokens (altura 44px, campos 16px).
+- Data, hora, CPF e telefone: nunca seletor nativo. Use `{...masked("cpf")}` (`lib/format.ts`), e os campos de
+  `schemas/fields.ts` convertem para o formato da API.
   Dentro do `.mv-app`, o `--primary` antigo aponta para `--mv-brand`.
 - O `Modal` é renderizado dentro do `.mv-app` (não no `body`) para herdar tokens, cor da academia e tema.
   Celular: gaveta que sobe de baixo. Desktop: **janela central larga** (`max-w-3xl`, até 88% da altura), com

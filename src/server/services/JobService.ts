@@ -32,6 +32,10 @@ export class JobService {
     return await repository.markSent(id);
   }
 
+  async markSkipped(id: string) {
+    return await repository.markSkipped(id);
+  }
+
   // Decide se pode tentar novamente ou desistir
   async markFailed(
     job: { id: string; attempts: number; maxAttempts: number },

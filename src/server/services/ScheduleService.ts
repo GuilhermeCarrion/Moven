@@ -46,12 +46,16 @@ export class ScheduleService {
     ]);
     return {
       cancelWindowHours: settings?.cancelWindowHours ?? 4,
+      brandColor: settings?.brandColor ?? null,
       templates,
       slots,
     };
   }
 
-  async updateSettings(academyId: string, data: { cancelWindowHours: number }) {
+  async updateSettings(
+    academyId: string,
+    data: { cancelWindowHours?: number; brandColor?: string },
+  ) {
     return await academies.updateSettings(academyId, data);
   }
 

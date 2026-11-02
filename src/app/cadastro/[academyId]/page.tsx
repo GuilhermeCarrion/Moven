@@ -7,8 +7,10 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Check, Copy, MessageCircle } from "lucide-react";
 import { apiPublic } from "@/lib/axios";
-import { studentSchema, StudentSchema } from "@/schemas/students.schema";
+import { studentSchema } from "@/schemas/students.schema";
+import { birthDateField, cpfField, phoneField } from "@/schemas/fields";
 import { apiError } from "@/lib/apiError";
+import { limitNumber, masked } from "@/lib/format";
 import { z } from "zod";
 
 const CANVAS_BG =
@@ -20,9 +22,14 @@ const fieldWrap =
   "flex items-center gap-2 rounded-xl border border-white/70 bg-white/50 px-3.5 py-3 transition-colors focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)]/25";
 const fieldInput =
   "w-full min-w-0 bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400";
-const digits = (max: number) => (e: any) => {
-  e.target.value = e.target.value.replace(/\D/g, "").slice(0, max);
-};
+
+// A tela mostra máscara; a API recebe só dígitos e a data como AAAA-MM-DD
+const formSchema = studentSchema.extend({
+  phone: phoneField,
+  cpf: cpfField,
+  birthDate: birthDateField,
+});
+type FormOutput = z.output<typeof formSchema>;
 
 export default function CadastroPage() {
   const { academyId } = useParams<{ academyId: string }>();
@@ -40,11 +47,11 @@ export default function CadastroPage() {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<z.input<typeof studentSchema>, unknown, StudentSchema>({
-    resolver: zodResolver(studentSchema),
+  } = useForm<z.input<typeof formSchema>, unknown, FormOutput>({
+    resolver: zodResolver(formSchema),
   });
 
-  const onSubmit = async (data: StudentSchema) => {
+  const onSubmit = async (data: FormOutput) => {
     try {
       await apiPublic.post(`/public/academies/${academyId}/students`, data);
       setDone(true);
@@ -146,18 +153,16 @@ export default function CadastroPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label="Celular (DDD)" error={errors.phone?.message}>
                     <input
-                      inputMode="numeric"
-                      placeholder="11999999999"
                       className={fieldInput}
-                      {...register("phone", { onChange: digits(11) })}
+                      {...masked("phone")}
+                      {...register("phone")}
                     />
                   </Field>
                   <Field label="CPF" error={errors.cpf?.message}>
                     <input
-                      inputMode="numeric"
-                      placeholder="Somente números"
                       className={fieldInput}
-                      {...register("cpf", { onChange: digits(11) })}
+                      {...masked("cpf")}
+                      {...register("cpf")}
                     />
                   </Field>
                 </div>
@@ -167,11 +172,9 @@ export default function CadastroPage() {
                   error={errors.birthDate?.message}
                 >
                   <input
-                    type="date"
                     className={fieldInput}
-                    {...register("birthDate", {
-                      setValueAs: (v) => (v === "" ? undefined : v),
-                    })}
+                    {...masked("date")}
+                    {...register("birthDate")}
                   />
                 </Field>
 
@@ -188,15 +191,19 @@ export default function CadastroPage() {
                   <Field label="Peso (kg)" error={errors.weightKg?.message}>
                     <input
                       type="number"
+                      inputMode="decimal"
                       step="0.1"
                       className={fieldInput}
+                      onInput={limitNumber(3, 1)}
                       {...register("weightKg", { valueAsNumber: true })}
                     />
                   </Field>
                   <Field label="Altura (cm)" error={errors.heightCm?.message}>
                     <input
                       type="number"
+                      inputMode="numeric"
                       className={fieldInput}
+                      onInput={limitNumber(3)}
                       {...register("heightCm", { valueAsNumber: true })}
                     />
                   </Field>

@@ -11,6 +11,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useState } from "react";
+import { BRAND_PALETTES as palettes } from "@/lib/brand";
 import { AgendaPanelMock, PortalPhone } from "./mocks";
 import { Reveal } from "./Reveal";
 
@@ -18,14 +19,6 @@ import { Reveal } from "./Reveal";
  * Seção Personalizado: o visual (a cor da academia, trocada ao vivo nas telas reais, que só
  * redefinem --mv-brand) e o funcional (ajuste sob medida). O card funcional veste a mesma cor.
  */
-
-const palettes = [
-  { name: "Moven", color: "#1463ff" },
-  { name: "Verde", color: "#14a44d" },
-  { name: "Rosa", color: "#e0287a" },
-  { name: "Roxo", color: "#7c3aed" },
-  { name: "Laranja", color: "#f06418" },
-];
 
 const asks = [
   {

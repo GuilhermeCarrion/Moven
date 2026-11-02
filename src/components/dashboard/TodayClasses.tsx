@@ -7,7 +7,7 @@ export function TodayClasses({ classes, className }: { classes: DashboardClass[]
   return (
     <DashCard
       title="Aulas de hoje"
-      subtitle={`${classes.length} aulas · ${classes.filter((c) => c.booked >= c.capacity).length} lotadas`}
+      subtitle={`${classes.length} ${classes.length === 1 ? "aula" : "aulas"} · ${classes.filter((c) => c.booked >= c.capacity).length} lotadas`}
       action={
         <Link
           href="/agendamentos"

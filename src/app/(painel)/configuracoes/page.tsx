@@ -1,6 +1,7 @@
 "use client";
 
 import { DashCard } from "@/components/dashboard/DashCard";
+import { BrandColorCard } from "@/components/settings/BrandColorCard";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { RestrictedChip, RestrictedField, selectCls } from "@/components/schedule/ClassSessionForm";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import {
   useUpdateTemplate,
 } from "@/hooks/useSettings";
 import { apiError } from "@/lib/apiError";
+import { masked } from "@/lib/format";
 import { WEEKDAYS } from "@/lib/schedule";
 import { ChevronDown, Clock, Pencil, Plus, Power, Users } from "lucide-react";
 import { FormEvent, useState } from "react";
@@ -30,6 +32,7 @@ type Template = Settings["templates"][number];
 
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // exibe começando pela segunda
 const TEMPLATE_NUMBERS = ["durationMin", "minCapacity", "capacity"];
+const TIME_PATTERN = "([01]\\d|2[0-3]):[0-5]\\d"; // o mesmo TIME_RE do schema, para o aviso do navegador
 
 const legend =
   "mv-mono mb-3 flex w-full items-center gap-3 text-[10px] uppercase tracking-[0.18em] text-[var(--mv-text-soft)] after:h-px after:flex-1 after:bg-[var(--mv-line)]";
@@ -256,7 +259,7 @@ export default function ConfiguracoesPage() {
       <PageHeader
         eyebrow={`Configurações · ${activeSlots} ${activeSlots === 1 ? "horário fixo" : "horários fixos"}`}
         title="Configurações"
-        description="A grade fixa de aulas, os modelos de turma e o prazo de cancelamento."
+        description="A grade fixa de aulas, os modelos de turma, o prazo de cancelamento e a cor da academia."
       />
 
       {/* Novo horário: no topo, para não precisar rolar a grade */}
@@ -283,7 +286,7 @@ export default function ConfiguracoesPage() {
           <div className="grid items-end gap-3 sm:grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)]">
             <div>
               <Label htmlFor="slot-time">Horário</Label>
-              <Input id="slot-time" name="time" type="time" required />
+              <Input id="slot-time" name="time" {...masked("time")} pattern={TIME_PATTERN} title="Hora como 08:00" required />
             </div>
             {refSelects("slot")}
           </div>
@@ -495,6 +498,7 @@ export default function ConfiguracoesPage() {
           </div>
         </DashCard>
 
+        <div className="space-y-4">
         {/* Prazo de cancelamento */}
         <DashCard
           title="Prazo de cancelamento"
@@ -524,6 +528,9 @@ export default function ConfiguracoesPage() {
             </Button>
           </form>
         </DashCard>
+
+        <BrandColorCard saved={data.brandColor} />
+        </div>
       </div>
 
       {/* Alterar um horário da grade */}
@@ -571,7 +578,7 @@ export default function ConfiguracoesPage() {
               </div>
               <div>
                 <Label htmlFor="edit-time">Horário</Label>
-                <Input id="edit-time" name="time" type="time" defaultValue={editing.time} required />
+                <Input id="edit-time" name="time" {...masked("time")} pattern={TIME_PATTERN} title="Hora como 08:00" defaultValue={editing.time} required />
               </div>
               {refSelects("edit", editing)}
             </div>

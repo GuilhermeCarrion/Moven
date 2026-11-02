@@ -11,7 +11,11 @@ export class StudentPublicService {
     const academy = await academyReposistory.findById(academyId);
     if (!academy) throw new AppError("Academia não encontrada", 404);
 
-    return { id: academy.id, name: academy.name };
+    return {
+      id: academy.id,
+      name: academy.name,
+      brandColor: academy.brandColor,
+    };
   }
 
   async singup(academyId: string, data: StudentSchema) {

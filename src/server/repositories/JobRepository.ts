@@ -50,6 +50,14 @@ export class JobRespository {
     });
   }
 
+  // Concluído sem envio: sem sentAt é o que separa de uma mensagem que saiu de verdade
+  async markSkipped(id: string) {
+    return await prisma.job.update({
+      where: { id },
+      data: { status: JobStatus.SENT },
+    });
+  }
+
   // Ao falhar: reagenda como (PENDING + nova hora) ou marca como FAILED (esgotou tentivas)
   async markFailed(
     id: string,

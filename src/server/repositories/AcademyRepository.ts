@@ -5,7 +5,7 @@ export class AcademyReposistory {
   async findById(id: string) {
     return await prisma.academy.findUnique({
       where: { id },
-      select: { id: true, name: true },
+      select: { id: true, name: true, brandColor: true },
     });
   }
 
@@ -26,11 +26,14 @@ export class AcademyReposistory {
   async getSettings(id: string) {
     return await prisma.academy.findUnique({
       where: { id },
-      select: { cancelWindowHours: true },
+      select: { cancelWindowHours: true, brandColor: true },
     });
   }
 
-  async updateSettings(id: string, data: { cancelWindowHours: number }) {
+  async updateSettings(
+    id: string,
+    data: { cancelWindowHours?: number; brandColor?: string },
+  ) {
     return await prisma.academy.update({ where: { id }, data });
   }
 }

@@ -22,7 +22,12 @@ function status(p: Pkg) {
     };
   return {
     key: "expiring",
-    text: p.daysLeft <= 1 ? "Vence amanhã" : `Vence em ${p.daysLeft} dias`,
+    text:
+      p.daysLeft === 0
+        ? "Vence hoje"
+        : p.daysLeft === 1
+          ? "Vence amanhã"
+          : `Vence em ${p.daysLeft} dias`,
     icon: Clock,
     cls: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
   };
@@ -37,7 +42,7 @@ export function ExpiringPackages({ packages, className }: { packages: Pkg[]; cla
   return (
     <DashCard
       title="Pacotes pedindo atenção"
-      subtitle={`${counts.expired ?? 0} vencidos · ${counts.depleted ?? 0} sem créditos · ${counts.expiring ?? 0} vencendo`}
+      subtitle={`${counts.expired ?? 0} ${counts.expired === 1 ? "vencido" : "vencidos"} · ${counts.depleted ?? 0} sem créditos · ${counts.expiring ?? 0} vencendo`}
       className={className}
     >
       {packages.length === 0 && (
@@ -45,12 +50,12 @@ export function ExpiringPackages({ packages, className }: { packages: Pkg[]; cla
           Nenhum pacote pedindo atenção.
         </p>
       )}
-      <ul className="-mx-1 divide-y divide-[var(--mv-line)]">
+      <ul className="-mx-1 max-h-[28rem] divide-y divide-[var(--mv-line)] overflow-y-auto">
         {packages.map((p) => {
           const s = status(p);
           const left = p.total - p.used;
           return (
-            <li key={p.student}>
+            <li key={p.studentId}>
               <Link
                 href={`/alunos?pacotes=${p.studentId}`}
                 aria-label={`Ver pacotes de ${p.student}`}

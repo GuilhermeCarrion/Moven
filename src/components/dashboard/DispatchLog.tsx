@@ -21,9 +21,23 @@ function statusText(d: Dispatch) {
 }
 
 /** Resumo do log do worker (a versão completa fica numa tela própria). */
-export function DispatchLog({ dispatches, className }: { dispatches: Dispatch[]; className?: string }) {
+export function DispatchLog({
+  dispatches,
+  monthName,
+  queued,
+  className,
+}: {
+  dispatches: Dispatch[];
+  monthName?: string;
+  queued?: number;
+  className?: string;
+}) {
   return (
-    <DashCard title="Últimos disparos" subtitle="Mensagens automáticas do WhatsApp" className={className}>
+    <DashCard
+      title="Últimos disparos"
+      subtitle={`Mensagens automáticas do WhatsApp${monthName ? ` em ${monthName}` : ""}${queued ? ` · ${queued} na fila` : ""}`}
+      className={className}
+    >
       {dispatches.length === 0 && (
         <p className="py-6 text-center text-sm text-[var(--mv-text-soft)]">Nenhum disparo ainda.</p>
       )}

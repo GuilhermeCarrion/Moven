@@ -82,7 +82,7 @@ export class UserRepository {
     return await prisma.user.findUnique({
       where: { email },
       include: {
-        academy: { select: { name: true } },
+        academy: { select: { name: true, brandColor: true } },
       },
     });
   }
@@ -99,7 +99,7 @@ export class UserRepository {
         active: true,
         role: true,
         academy: {
-          select: { name: true },
+          select: { name: true, brandColor: true },
         },
       },
     });

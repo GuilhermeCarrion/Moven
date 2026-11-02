@@ -27,7 +27,7 @@ interface User {
   email: string;
   name?: string;
   role?: string;
-  academy?: { name: string };
+  academy?: { name: string; brandColor?: string | null };
 }
 
 // Estrutura do objeto contexto
@@ -37,6 +37,7 @@ interface AuthContextData {
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
+  setBrandColor: (color: string) => void;
 }
 
 const AuthContext = createContext<AuthContextData>({} as AuthContextData);
@@ -94,6 +95,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // O layout do painel pinta a partir daqui: a prévia em Configurações muda tudo na hora
+  const setBrandColor = useCallback((brandColor: string) => {
+    setUser((u) =>
+      u && { ...u, academy: { name: u.academy?.name ?? "", brandColor } },
+    );
+  }, []);
+
   // Disponibilizando os valores e funções para todos os componentes filhos. Value é o objeto que qualquer consumidor
   // do contexto receberá ao chamar useAuth()
   return (
@@ -104,6 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loading,
         signIn,
         signOut,
+        setBrandColor,
       }}
     >
       {children}

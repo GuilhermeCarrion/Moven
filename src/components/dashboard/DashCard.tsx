@@ -101,7 +101,7 @@ export function KpiCard({
                     ? "bg-white/30"
                     : "bg-[var(--mv-brand-200)]"
               }`}
-              style={{ height: `${(t.value / Math.max(...trend.map((x) => x.value))) * 100}%` }}
+              style={{ height: `${(t.value / Math.max(1, ...trend.map((x) => x.value))) * 100}%` }}
             />
           ))}
         </div>

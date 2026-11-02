@@ -1,9 +1,15 @@
+import { masked, maskCpf, maskPhone } from "@/lib/format";
+import { cpfField, phoneField } from "@/schemas/fields";
 import { professorSchema, ProfessorSchema } from "@/schemas/professor.schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Professor } from "@/types/models";
 import { useForm } from "react-hook-form";
+import z from "zod";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
+
+// A tela mostra máscara; a API continua recebendo só dígitos
+const formSchema = professorSchema.extend({ cpf: cpfField, phone: phoneField });
 
 interface ProfessorFromProps {
   professor?: Professor;
@@ -17,10 +23,14 @@ export function ProfessorForm({ professor, onSubmit, formId = "professor-form" }
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<ProfessorSchema>({
-    resolver: zodResolver(professorSchema),
+  } = useForm<z.input<typeof formSchema>, unknown, ProfessorSchema>({
+    resolver: zodResolver(formSchema),
     defaultValues: professor
-      ? { name: professor.name, phone: professor.phone, cpf: professor.cpf }
+      ? {
+          name: professor.name,
+          phone: maskPhone(professor.phone),
+          cpf: maskCpf(professor.cpf),
+        }
       : undefined,
   });
 
@@ -41,16 +51,16 @@ export function ProfessorForm({ professor, onSubmit, formId = "professor-form" }
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <Label htmlFor="cpf">CPF</Label>
-            <Input id="cpf" inputMode="numeric" placeholder="99999999988" {...register("cpf")} />
-            {errors.cpf ? <p className={err}>{errors.cpf.message}</p> : <p className={hint}>Só números</p>}
+            <Input id="cpf" {...masked("cpf")} {...register("cpf")} />
+            {errors.cpf && <p className={err}>{errors.cpf.message}</p>}
           </div>
           <div>
             <Label htmlFor="phone">WhatsApp</Label>
-            <Input id="phone" inputMode="tel" placeholder="18999998888" {...register("phone")} />
+            <Input id="phone" {...masked("phone")} {...register("phone")} />
             {errors.phone ? (
               <p className={err}>{errors.phone.message}</p>
             ) : (
-              <p className={hint}>Só números, com DDD</p>
+              <p className={hint}>Com DDD</p>
             )}
           </div>
         </div>

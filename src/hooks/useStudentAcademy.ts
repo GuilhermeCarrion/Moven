@@ -4,7 +4,7 @@ import { useStudentAuth } from "@/contexts/StudentAuthContext";
 import { apiPublic } from "@/lib/axios";
 import { useQuery } from "@tanstack/react-query";
 
-// Nome da academia do aluno logado, pela rota pública que já existe (a mesma do cadastro pelo site)
+// Nome e cor da academia do aluno logado, pela rota pública que já existe (a mesma do cadastro pelo site)
 export function useStudentAcademy() {
   const { student } = useStudentAuth();
   return useQuery({
@@ -13,7 +13,7 @@ export function useStudentAcademy() {
     staleTime: Infinity,
     queryFn: async () =>
       (
-        await apiPublic.get<{ name: string }>(
+        await apiPublic.get<{ name: string; brandColor: string | null }>(
           `/public/academies/${student!.academyId}`,
         )
       ).data,

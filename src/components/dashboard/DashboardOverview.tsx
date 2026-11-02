@@ -27,6 +27,9 @@ export function DashboardOverview({
   dateLabel,
   compact = false,
   financial = true,
+  monthName,
+  showQueue = false,
+  actions,
 }: {
   data: DashboardData;
   nowMin: number; // minutos desde a meia-noite
@@ -35,6 +38,9 @@ export function DashboardOverview({
   dateLabel: string;
   compact?: boolean; // totalizadores mais baixos (prévia da landing)
   financial?: boolean; // faturamento e pacotes vencendo: só gestores
+  monthName?: string; // mês do filtro ("novembro"); sem filtro, a prévia da landing fala "do mês"
+  showQueue?: boolean; // a fila de disparos só faz sentido no mês atual
+  actions?: React.ReactNode;
 }) {
   const prev = d.revenue.previousMonth;
   const revenueDelta = prev ? (d.revenue.month - prev) / prev : null;
@@ -53,7 +59,12 @@ export function DashboardOverview({
           <CloudField ambient spotlight={false} />
         </div>
         <div className="relative py-3 sm:py-6">
-          <PageHeader eyebrow={`Início · ${dateLabel}`} title={greeting} highlight={`${name}.`} />
+          <PageHeader
+            eyebrow={`Início · ${dateLabel}`}
+            title={greeting}
+            highlight={`${name}.`}
+            actions={actions}
+          />
         </div>
       </div>
 
@@ -74,14 +85,14 @@ export function DashboardOverview({
           label="Alunos ativos"
           value={String(d.activeStudents.total)}
           delta={{ text: `+${d.activeStudents.newThisMonth}`, up: true }}
-          detail="novos no mês"
+          detail={monthName ? `novos em ${monthName}` : "novos no mês"}
         />
         {financial && (
           <KpiCard
             compact={compact}
             highlight
             icon={Wallet}
-            label="Faturamento do mês"
+            label={monthName ? `Faturamento de ${monthName}` : "Faturamento do mês"}
             value={brl.format(d.revenue.month)}
             delta={
               revenueDelta === null
@@ -91,7 +102,7 @@ export function DashboardOverview({
                     up: revenueDelta >= 0,
                   }
             }
-            detail={`${d.revenue.packagesSold} pacotes vendidos`}
+            detail={`${d.revenue.packagesSold} ${d.revenue.packagesSold === 1 ? "pacote vendido" : "pacotes vendidos"}`}
             trend={
               d.revenue.byMonth.length
                 ? d.revenue.byMonth.map((m) => ({ ...m, text: `${m.label} ${brl.format(m.value)}` }))
@@ -106,6 +117,8 @@ export function DashboardOverview({
         <TodayClasses classes={d.today} />
         <DispatchLog
           dispatches={d.dispatches}
+          monthName={monthName}
+          queued={showQueue ? d.queuedDispatches : undefined}
           className={financial ? "md:col-span-2 xl:col-span-1" : undefined}
         />
       </div>

@@ -22,7 +22,7 @@ interface AuthResult {
     name: string;
     email: string;
     role: string;
-    academy: { name: string } | null;
+    academy: { name: string; brandColor: string | null } | null;
   };
   accessToken: string;
   refreshToken: string;

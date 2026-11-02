@@ -12,7 +12,6 @@ import {
   useCreateClassSession,
 } from "@/hooks/useClassSessions";
 import { apiError } from "@/lib/apiError";
-import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -100,12 +99,7 @@ export default function AgendamentosPage() {
         <PageHeader
           eyebrow={`Agenda · ${monthCount} ${monthCount === 1 ? "aula" : "aulas"} em ${cursor.toLocaleDateString("pt-BR", { month: "long" })}`}
           title="Agendamentos"
-          description="Escolha um dia no calendário para ver as aulas, agendar alunos e marcar presença."
-          actions={
-            <Button onClick={() => setCreating(true)}>
-              <Plus className="h-[18px] w-[18px]" /> Nova aula
-            </Button>
-          }
+          description="Escolha um dia no calendário para ver e criar aulas, agendar alunos e marcar presença."
         />
 
         {/* Calendário → horários do dia (lado a lado só a partir de 1280px) */}
@@ -119,7 +113,12 @@ export default function AgendamentosPage() {
             onNext={() => shiftMonth(1)}
             onToday={goToday}
           />
-          <DayAgenda date={selected} sessions={daySessions} isLoading={isLoading} />
+          <DayAgenda
+            date={selected}
+            sessions={daySessions}
+            isLoading={isLoading}
+            onCreate={() => setCreating(true)}
+          />
         </div>
 
         <Modal
@@ -144,6 +143,7 @@ export default function AgendamentosPage() {
           }
         >
           <ClassSessionForm
+            day={selected}
             onSubmit={(data) =>
               create.mutate(data, {
                 onSuccess: () => {

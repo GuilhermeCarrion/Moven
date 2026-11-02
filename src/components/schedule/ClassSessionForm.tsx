@@ -1,6 +1,7 @@
 "use client";
 
 import { useProfessors } from "@/hooks/useProfessors";
+import { brDateToIso, masked, TIME_RE } from "@/lib/format";
 import { ClassSession } from "@/types/models";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -14,7 +15,8 @@ const formSchema = z
   .object({
     name: z.string().trim().min(3, "Informe o nome da aula"),
     professorId: z.string().uuid("Selecione um professor"),
-    startAt: z.string().min(1, "Informe data e hora"),
+    date: z.string().refine((v) => !!brDateToIso(v), "Data inválida"),
+    time: z.string().regex(TIME_RE, "Hora inválida"),
     durationMin: z.coerce.number().int().positive("Duração inválida"),
     capacity: z.coerce.number().int().positive("Capacidade inválida"),
     minCapacity: z.coerce.number().int().positive("Mínimo inválido"),
@@ -25,20 +27,26 @@ const formSchema = z
     path: ["minCapacity"],
   });
 
-type FormValues = z.input<typeof formSchema>;
-
 interface Props {
   onSubmit: (data: Record<string, unknown>) => void;
   // os botões ficam no rodapé do Modal e enviam este form via atributo `form={formId}`
   formId?: string;
   // editar: já vem preenchido e sem data e hora (o horário não muda)
   session?: ClassSession;
+  // nova aula: o dia escolhido no calendário
+  day?: Date;
 }
 
-function defaultStartDatetime() {
-  const d = new Date(Date.now() + 5 * 60 * 1000); // agora + 5 min
-  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-  return d.toISOString().slice(0, 16);
+const brDate = (d: Date) => d.toLocaleDateString("pt-BR");
+const brTime = (d: Date) =>
+  d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+// Hoje já vem agora + 5 min. Outro dia fica sem hora, para ninguém salvar um horário que não escolheu
+function defaultWhen(day: Date) {
+  const soon = new Date(Date.now() + 5 * 60 * 1000);
+  return day.toDateString() === new Date().toDateString()
+    ? { date: brDate(soon), time: brTime(soon) }
+    : { date: brDate(day), time: "" };
 }
 
 export const selectCls =
@@ -65,14 +73,14 @@ export function RestrictedField(props: ComponentProps<"input">) {
   );
 }
 
-export function ClassSessionForm({ onSubmit, formId = "class-session-form", session }: Props) {
+export function ClassSessionForm({ onSubmit, formId = "class-session-form", session, day = new Date() }: Props) {
   const { data: professors } = useProfessors();
   const {
     register,
     handleSubmit,
     watch,
     formState: { errors },
-  } = useForm<FormValues>({
+  } = useForm<z.input<typeof formSchema>, unknown, z.output<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: session
       ? {
@@ -82,20 +90,24 @@ export function ClassSessionForm({ onSubmit, formId = "class-session-form", sess
           capacity: session.capacity,
           minCapacity: session.minCapacity,
           restricted: session.restricted ?? false,
-          startAt: session.startAt,
+          date: brDate(new Date(session.startAt)),
+          time: brTime(new Date(session.startAt)),
         }
       : {
           durationMin: 60,
           capacity: 12,
           minCapacity: 3,
           restricted: false,
-          startAt: defaultStartDatetime(),
+          ...defaultWhen(day),
         },
   });
 
-  const startAtValue = watch("startAt");
+  const [dateValue, timeValue] = watch(["date", "time"]);
+  const iso = brDateToIso(dateValue ?? "");
   const isPast =
-    !!startAtValue && new Date(startAtValue).getTime() < Date.now() - 60_000;
+    !!iso &&
+    new Date(`${iso}T${TIME_RE.test(timeValue ?? "") ? timeValue : "23:59"}:00`).getTime() <
+      Date.now() - 60_000;
 
   // select só acerta o valor inicial se as opções já existirem
   if (session && !professors)
@@ -109,11 +121,14 @@ export function ClassSessionForm({ onSubmit, formId = "class-session-form", sess
   return (
     <form
       id={formId}
-      onSubmit={handleSubmit((v) => {
-        const { startAt, ...data } = formSchema.parse(v);
+      onSubmit={handleSubmit(({ date, time, ...data }) =>
         // o navegador sabe o fuso de quem digitou, o servidor(UTC do provedor) não.
-        onSubmit(session ? data : { ...data, startAt: new Date(startAt).toISOString() });
-      })}
+        onSubmit(
+          session
+            ? data
+            : { ...data, startAt: new Date(`${brDateToIso(date)}T${time}:00`).toISOString() },
+        ),
+      )}
       className="space-y-7"
       noValidate
     >
@@ -144,17 +159,24 @@ export function ClassSessionForm({ onSubmit, formId = "class-session-form", sess
         <legend className={sectionTitle}>{session ? "Duração" : "Quando"}</legend>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           {!session && (
-            <div className="col-span-2">
-              <Label htmlFor="startAt">Data e hora</Label>
-              <Input id="startAt" type="datetime-local" {...register("startAt")} />
-              {errors.startAt && <p className={err}>{errors.startAt.message}</p>}
-              {isPast && !errors.startAt && (
-                <p className="mt-1 flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-400">
+            <>
+              <div>
+                <Label htmlFor="date">Data</Label>
+                <Input id="date" {...masked("date")} {...register("date")} />
+                {errors.date && <p className={err}>{errors.date.message}</p>}
+              </div>
+              <div>
+                <Label htmlFor="time">Hora</Label>
+                <Input id="time" {...masked("time")} {...register("time")} />
+                {errors.time && <p className={err}>{errors.time.message}</p>}
+              </div>
+              {isPast && (
+                <p className="order-last col-span-2 flex items-center gap-1.5 text-xs text-amber-700 sm:col-span-3 dark:text-amber-400">
                   <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0" />
                   Essa data já passou — a aula será criada no passado.
                 </p>
               )}
-            </div>
+            </>
           )}
           <div>
             <Label htmlFor="durationMin">Duração (min)</Label>

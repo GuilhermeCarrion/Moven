@@ -1,3 +1,4 @@
+import { isBirthDate } from "@/lib/format";
 import z from "zod";
 
 /*
@@ -16,7 +17,13 @@ export const studentSchema = z.object({
     .trim()
     .regex(/^\d{11}$/, "CPF deve conter 11 dígitos numéricos"),
   email: z.string().trim().email("Email Invalido").optional().or(z.literal("")),
-  birthDate: z.string().pipe(z.coerce.date()).optional(),
+  // Só AAAA-MM-DD: coerce sozinho leria "05/06/1995" como 6 de maio
+  birthDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Data de nascimento inválida")
+    .refine(isBirthDate, "Data de nascimento inválida")
+    .pipe(z.coerce.date())
+    .optional(),
   heightCm: z
     .number()
     .int()

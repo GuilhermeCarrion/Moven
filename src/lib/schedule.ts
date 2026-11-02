@@ -39,6 +39,56 @@ export function upcomingOccurrences<
 
 const TZ = "America/Sao_Paulo";
 
-// "26/10 às 07:00" no fuso da academia (o servidor roda em UTC)
+// Sempre no fuso da academia (o servidor roda em UTC)
+export const formatHour = (d: Date) =>
+  d.toLocaleTimeString("pt-BR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+export const formatDayMonth = (d: Date) =>
+  d.toLocaleDateString("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit" });
+
+// "26/10 às 07:00"
 export const formatClassTime = (d: Date) =>
-  `${d.toLocaleDateString("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit" })} às ${d.toLocaleTimeString("pt-BR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" })}`;
+  `${formatDayMonth(d)} às ${formatHour(d)}`;
+
+// Hoje, de meia-noite a meia-noite no fuso da academia
+export function dayRange(now = new Date()) {
+  const ymd = new Date(now.getTime() - OFFSET_MS).toISOString().slice(0, 10);
+  const from = new Date(`${ymd}T00:00:00${OFFSET}`);
+  return { from, to: new Date(from.getTime() + 86_400_000) };
+}
+
+// Dias de calendário até a data (hoje = 0, amanhã = 1, ontem = -1)
+export function daysUntil(d: Date, now = new Date()) {
+  const day = (x: Date) => Math.floor((x.getTime() - OFFSET_MS) / 86_400_000);
+  return day(d) - day(now);
+}
+
+// Mês como "2026-11", no fuso da academia
+export const currentMonth = (now = new Date()) =>
+  new Date(now.getTime() - OFFSET_MS).toISOString().slice(0, 7);
+
+export function shiftMonth(month: string, delta: number) {
+  const [y, m] = month.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1 + delta, 1)).toISOString().slice(0, 7);
+}
+
+export const monthStart = (month: string) =>
+  new Date(`${month}-01T00:00:00${OFFSET}`);
+
+// O dia 15 em UTC: o nome do mês não muda com o fuso de quem lê
+const monthDate = (month: string) => new Date(`${month}-15T12:00:00Z`);
+
+// "novembro de 2026"
+export const monthLongLabel = (month: string) =>
+  monthDate(month).toLocaleDateString("pt-BR", {
+    timeZone: "UTC",
+    month: "long",
+    year: "numeric",
+  });
+
+// "Nov"
+export const monthShortLabel = (month: string) => {
+  const s = monthDate(month)
+    .toLocaleDateString("pt-BR", { timeZone: "UTC", month: "short" })
+    .replace(".", "");
+  return s[0].toUpperCase() + s.slice(1);
+};

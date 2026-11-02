@@ -418,7 +418,7 @@ export function AgendaMock() {
             onToday={noop}
           />
         </div>
-        <DayAgenda date={DAY} sessions={daySessions} isLoading={false} now={NOW} />
+        <DayAgenda date={DAY} sessions={daySessions} isLoading={false} now={NOW} onCreate={noop} />
       </div>
     </Screen>
   );
@@ -715,13 +715,8 @@ export function AgendaPanelMock({ style }: { style?: React.CSSProperties }) {
         <PageHeader
           eyebrow="Agendamentos · quinta-feira, 22 de outubro"
           title="Agenda"
-          actions={
-            <span className="flex h-11 items-center gap-2 rounded-xl bg-[var(--mv-brand)] px-4 font-semibold text-white shadow-[0_12px_28px_-14px_var(--mv-brand)]">
-              <Plus className="h-4 w-4" /> Nova aula
-            </span>
-          }
         />
-        <DayAgenda date={DAY} sessions={daySessions} isLoading={false} now={NOW} />
+        <DayAgenda date={DAY} sessions={daySessions} isLoading={false} now={NOW} onCreate={noop} />
       </div>
     </div>
   );

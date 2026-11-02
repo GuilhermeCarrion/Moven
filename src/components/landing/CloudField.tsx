@@ -83,8 +83,6 @@ export function CloudField({
     if (!canvas || !ctx) return;
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const brand =
-      getComputedStyle(canvas).getPropertyValue("--mv-brand").trim() || "#1463ff";
 
     let logo: Float32Array | null = null;
     let w = 0;
@@ -137,9 +135,10 @@ export function CloudField({
     const draw = (now: number) => {
       const t = now / 1000;
       const cell = step * 0.62;
-      // Lido a cada quadro: acompanha a troca de tema claro/escuro sem remontar
+      // Lido a cada quadro: acompanha a troca de tema e da cor da academia sem remontar
       const style = getComputedStyle(canvas);
       const cloudColor = style.getPropertyValue("--mv-cloud").trim() || "#e7ecf5";
+      const brand = style.getPropertyValue("--mv-brand").trim() || "#1463ff";
       // intensidade do modo ambiente; quem usa pode subir via --mv-ambient-alpha (ex.: sidebar)
       const ambientAlpha = parseFloat(style.getPropertyValue("--mv-ambient-alpha")) || 0.2;
       ctx.clearRect(0, 0, w, h);

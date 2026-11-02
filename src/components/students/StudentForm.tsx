@@ -1,3 +1,5 @@
+import { isoToBrDate, limitNumber, masked, maskCpf, maskPhone } from "@/lib/format";
+import { birthDateField, cpfField, phoneField } from "@/schemas/fields";
 import { Student } from "@/types/models";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -12,16 +14,10 @@ import { Label } from "../ui/label";
  */
 const formSchema = z.object({
   name: z.string().trim().min(3, "Mínimo 3 caracteres"),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^\d{10,11}$/, "Telefone deve ter 10 ou 11 dígitos"),
-  cpf: z
-    .string()
-    .trim()
-    .regex(/^\d{11}$/, "CPF deve ter 11 dígitos"),
+  phone: phoneField,
+  cpf: cpfField,
   email: z.string().trim().email("Email inválido").optional().or(z.literal("")),
-  birthDate: z.string().optional().or(z.literal("")),
+  birthDate: birthDateField,
   heightCm: z.coerce
     .number()
     .int()
@@ -32,8 +28,6 @@ const formSchema = z.object({
     .min(42, "Peso mínimo de 42 kg")
     .max(107, "Peso máximo de 107 kg"),
 });
-
-type FormValues = z.input<typeof formSchema>;
 
 interface StudentFormProps {
   student?: Student;
@@ -47,34 +41,24 @@ export function StudentForm({ student, onSubmit, formId = "student-form" }: Stud
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<FormValues>({
+  } = useForm<z.input<typeof formSchema>, unknown, z.output<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: student
       ? {
           name: student.name,
-          phone: student.phone,
-          cpf: student.cpf,
+          phone: maskPhone(student.phone),
+          cpf: maskCpf(student.cpf),
           email: student.email ?? "",
-          birthDate: student.birthDate ? student.birthDate.slice(0, 10) : "",
+          birthDate: isoToBrDate(student.birthDate),
           heightCm: student.heightCm ?? undefined,
           weightKg: student.weightKg ? Number(student.weightKg) : undefined,
         }
       : undefined,
   });
 
-  const submit = (values: FormValues) => {
-    // Garante numeros coeridos
-    const parsed = formSchema.parse(values);
-    onSubmit({
-      name: parsed.name,
-      phone: parsed.phone,
-      cpf: parsed.cpf,
-      email: parsed.email || undefined,
-      birthDate: parsed.birthDate || undefined,
-      heightCm: parsed.heightCm,
-      weightKg: parsed.weightKg,
-    });
-  };
+  // O resolver já entrega convertido: CPF e telefone só com dígitos, data AAAA-MM-DD, números coagidos
+  const submit = (values: z.output<typeof formSchema>) =>
+    onSubmit({ ...values, email: values.email || undefined });
 
   const err = "text-sm text-destructive mt-1";
   const hint = "mt-1 text-xs text-[var(--mv-text-soft)]";
@@ -95,16 +79,12 @@ export function StudentForm({ student, onSubmit, formId = "student-form" }: Stud
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <Label htmlFor="cpf">CPF</Label>
-            <Input id="cpf" inputMode="numeric" placeholder="99999999988" {...register("cpf")} />
-            {errors.cpf ? (
-              <p className={err}>{errors.cpf.message}</p>
-            ) : (
-              <p className={hint}>Só números</p>
-            )}
+            <Input id="cpf" {...masked("cpf")} {...register("cpf")} />
+            {errors.cpf && <p className={err}>{errors.cpf.message}</p>}
           </div>
           <div>
             <Label htmlFor="birthDate">Nascimento</Label>
-            <Input id="birthDate" type="date" {...register("birthDate")} />
+            <Input id="birthDate" {...masked("date")} {...register("birthDate")} />
             {errors.birthDate && <p className={err}>{errors.birthDate.message}</p>}
           </div>
         </div>
@@ -115,11 +95,11 @@ export function StudentForm({ student, onSubmit, formId = "student-form" }: Stud
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <Label htmlFor="phone">WhatsApp</Label>
-            <Input id="phone" inputMode="tel" placeholder="18999999999" {...register("phone")} />
+            <Input id="phone" {...masked("phone")} {...register("phone")} />
             {errors.phone ? (
               <p className={err}>{errors.phone.message}</p>
             ) : (
-              <p className={hint}>Só números, com DDD</p>
+              <p className={hint}>Com DDD</p>
             )}
           </div>
           <div>
@@ -135,12 +115,12 @@ export function StudentForm({ student, onSubmit, formId = "student-form" }: Stud
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
           <div>
             <Label htmlFor="heightCm">Altura (cm)</Label>
-            <Input id="heightCm" type="number" placeholder="170" {...register("heightCm")} />
+            <Input id="heightCm" type="number" inputMode="numeric" placeholder="170" onInput={limitNumber(3)} {...register("heightCm")} />
             {errors.heightCm && <p className={err}>{errors.heightCm.message}</p>}
           </div>
           <div>
             <Label htmlFor="weightKg">Peso (kg)</Label>
-            <Input id="weightKg" type="number" placeholder="70" {...register("weightKg")} />
+            <Input id="weightKg" type="number" inputMode="decimal" step="0.1" placeholder="70" onInput={limitNumber(3, 1)} {...register("weightKg")} />
             {errors.weightKg && <p className={err}>{errors.weightKg.message}</p>}
           </div>
           <p className="col-span-2 self-end rounded-xl bg-[var(--mv-brand-50)] px-3.5 py-2.5 text-sm text-[var(--mv-text-soft)] sm:col-span-1">

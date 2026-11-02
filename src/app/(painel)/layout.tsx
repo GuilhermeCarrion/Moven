@@ -4,11 +4,9 @@ import { navItems, Sidebar } from "@/components/layout/Sidebar";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { useAuth } from "@/contexts/AuthContext";
+import { DEFAULT_BRAND } from "@/lib/brand";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-
-// shortcut: cor fixa (azul Moven); trocar por academy.brandColor quando existir no banco
-const ACADEMY_BRAND = "#1463ff";
 
 export default function DashboardLayout({
   children,
@@ -37,7 +35,11 @@ export default function DashboardLayout({
     <ProtectedRoute>
       <div
         className="mv-app mv-canvas relative flex h-screen overflow-hidden"
-        style={{ "--mv-brand": ACADEMY_BRAND } as React.CSSProperties}
+        style={
+          {
+            "--mv-brand": user?.academy?.brandColor ?? DEFAULT_BRAND,
+          } as React.CSSProperties
+        }
       >
         {/* Sidebar: só desktop */}
         <div className="relative hidden lg:block">

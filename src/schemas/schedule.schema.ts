@@ -1,13 +1,19 @@
+import { TIME_RE } from "@/lib/format";
 import z from "zod";
 
-const time = z
-  .string()
-  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário inválido (HH:MM)");
+const time = z.string().regex(TIME_RE, "Horário inválido (HH:MM)");
 const weekday = z.number().int().min(0).max(6);
 
-export const settingsSchema = z.object({
-  cancelWindowHours: z.number().int().min(0).max(48),
-});
+// Cada card da tela salva o seu campo
+export const settingsSchema = z
+  .object({
+    cancelWindowHours: z.number().int().min(0).max(48),
+    brandColor: z
+      .string()
+      .regex(/^#[0-9a-fA-F]{6}$/, "Cor inválida")
+      .toLowerCase(),
+  })
+  .partial();
 
 export const templateSchema = z
   .object({

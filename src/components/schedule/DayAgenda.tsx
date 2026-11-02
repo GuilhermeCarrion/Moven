@@ -3,8 +3,9 @@
 import { CloudField } from "@/components/landing/CloudField";
 import { initials } from "@/components/layout/Sidebar";
 import { ClassSession } from "@/types/models";
-import { AlertTriangle, ChevronDown } from "lucide-react";
+import { AlertTriangle, ChevronDown, Plus } from "lucide-react";
 import { Fragment, useState } from "react";
+import { Button } from "../ui/button";
 import { RestrictedChip } from "./ClassSessionForm";
 import { SessionDetail } from "./SessionDetail";
 
@@ -24,12 +25,14 @@ export function DayAgenda({
   date,
   sessions,
   isLoading,
+  onCreate,
   // shortcut: "agora" é calculado no render (não anda sozinho); atualiza a cada clique/refetch
   now = new Date(), // fixo na prévia da landing
 }: {
   date: Date;
   sessions: ClassSession[]; // já ordenadas por horário
   isLoading: boolean;
+  onCreate?: () => void; // criar aula neste dia
   now?: Date;
 }) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -64,7 +67,7 @@ export function DayAgenda({
           <span className="mv-mono text-[10px] uppercase tracking-[0.16em] text-white/80">{month}</span>
           <span className="text-2xl font-bold leading-none tabular-nums">{date.getDate()}</span>
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h2 className="text-lg font-bold text-[var(--mv-text)] first-letter:uppercase">
             {weekday}
             {isToday && <span className="font-semibold text-[var(--mv-brand-700)]"> · hoje</span>}
@@ -75,6 +78,17 @@ export function DayAgenda({
               : `${running} ${running === 1 ? "aula" : "aulas"} · ${booked} ${booked === 1 ? "aluno agendado" : "alunos agendados"}`}
           </p>
         </div>
+        {onCreate && (
+          <Button
+            onClick={onCreate}
+            title="Nova aula neste dia"
+            aria-label="Nova aula neste dia"
+            className="w-11 px-0 sm:w-auto sm:px-4"
+          >
+            <Plus className="h-[18px] w-[18px]" />
+            <span className="hidden sm:inline">Nova aula</span>
+          </Button>
+        )}
       </header>
 
       {!isLoading && sessions.length === 0 && (
@@ -88,7 +102,7 @@ export function DayAgenda({
           </div>
           <p className="relative font-semibold text-[var(--mv-text)]">Dia livre</p>
           <p className="relative mt-1 text-sm text-[var(--mv-text-soft)]">
-            Nenhuma aula marcada. Use &quot;Nova aula&quot; para criar.
+            Nenhuma aula marcada neste dia.
           </p>
         </div>
       )}
