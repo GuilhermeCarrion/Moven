@@ -152,6 +152,34 @@
 - O botão de criar aula fica no card do dia e o formulário já vem com o dia escolhido. Hoje vem com
   agora + 5 min; outro dia vem sem hora, para ninguém salvar um horário que não escolheu.
 
+### 9 — Staging
+Cópia da produção para os testes finais e a apresentação (decidido em 02/11/2026).
+
+| Peça | Produção | Staging |
+|---|---|---|
+| Código | `main` | `develop` |
+| Web | Projeto atual na Vercel | Segundo projeto na Vercel, com `develop` como branch de produção |
+| Banco | Projeto atual no Neon | Projeto próprio no Neon (`moven-staging`) |
+| Worker | App no Coolify (`main`) | App no Coolify (`develop`) |
+| Meta | Conta da academia, quando aprovada | Conta atual (número, token, templates e webhook) |
+| Quem recebe | `WHATSAPP_ALLOWLIST=*` | Só os números da lista, com e sem o 9 |
+
+- **Banco separado:** no Free do Neon são 100 CU-horas por mês por projeto. O worker roda a cada minuto,
+  o banco não dorme e gasta cerca de 6 CU-horas por dia. No mesmo projeto, o staging derrubaria a produção.
+- **Worker parado fora dos testes:** deixar o de staging ligado só em rodada de teste e na apresentação.
+- **Número fora da lista:** não recebe nada, mas aparece como "Enviado" na dashboard.
+- **Simulador:** `/api/dev/*` só funciona na máquina local. No staging, a entrada vem do webhook real.
+
+**Para a produção entrar no ar:**
+1. Plano do Neon: o worker ligado 24h gasta cerca de 180 CU-horas por mês, acima do Free.
+2. Conta da academia na Meta: templates `class_confirmation`, `welcome` e `plan_expiry` aprovados, com os
+   mesmos nomes, idioma `pt_BR` e variáveis.
+3. Webhook da conta da academia em `https://www.appmoven.com.br/api/webhooks/whatsapp` (com `www`). Se ela
+   entrar no mesmo app da Meta, usar a URL por número para não tirar o webhook do staging.
+4. Variáveis `WHATSAPP_*` da academia na Vercel e no Coolify, com `WHATSAPP_ALLOWLIST=*`, e redeploy.
+5. `whatsappPhoneNumberId` da academia no banco de produção.
+6. `prisma migrate deploy` na produção, merge na `main` e ligar o worker.
+
 ## Pendentes de confirmação
 
 - **Agendamentos antigos** (criados antes da recorrência, quando o crédito saía na hora): hoje, se
