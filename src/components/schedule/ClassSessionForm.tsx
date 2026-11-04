@@ -4,7 +4,8 @@ import { useProfessors } from "@/hooks/useProfessors";
 import { brDateToIso, masked, TIME_RE } from "@/lib/format";
 import { ClassSession } from "@/types/models";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
+import { Select } from "@/components/ui/select";
 import z from "zod";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -49,9 +50,6 @@ function defaultWhen(day: Date) {
     : { date: brDate(day), time: "" };
 }
 
-export const selectCls =
-  "h-11 w-full min-w-0 rounded-xl border border-[var(--mv-line)] bg-[var(--mv-field)] px-3 text-base text-[var(--mv-text)] outline-none focus-visible:border-[var(--mv-brand)] focus-visible:ring-4 focus-visible:ring-[var(--mv-brand)]/15";
-
 export const RestrictedChip = () => (
   <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-[var(--mv-brand-100)] px-2 py-0.5 text-[11px] font-semibold text-[var(--mv-brand-700)]">
     <Lock className="h-3 w-3" aria-hidden /> Restrita
@@ -77,6 +75,7 @@ export function ClassSessionForm({ onSubmit, formId = "class-session-form", sess
   const { data: professors } = useProfessors();
   const {
     register,
+    control,
     handleSubmit,
     watch,
     formState: { errors },
@@ -94,6 +93,7 @@ export function ClassSessionForm({ onSubmit, formId = "class-session-form", sess
           time: brTime(new Date(session.startAt)),
         }
       : {
+          professorId: "", // vazio cai na mensagem "Selecione um professor" do schema
           durationMin: 60,
           capacity: 12,
           minCapacity: 3,
@@ -142,14 +142,18 @@ export function ClassSessionForm({ onSubmit, formId = "class-session-form", sess
           </div>
           <div>
             <Label htmlFor="professorId">Professor</Label>
-            <select id="professorId" className={selectCls} {...register("professorId")}>
-              <option value="">Selecione...</option>
-              {professors?.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+            <Controller
+              name="professorId"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  id="professorId"
+                  value={field.value ?? ""}
+                  onValueChange={field.onChange}
+                  options={(professors ?? []).map((p) => ({ value: p.id, label: p.name }))}
+                />
+              )}
+            />
             {errors.professorId && <p className={err}>{errors.professorId.message}</p>}
           </div>
         </div>

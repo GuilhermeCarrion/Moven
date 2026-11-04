@@ -37,10 +37,17 @@ export function futureHeadline(
   return { label: "Reservada", ...BRAND };
 }
 
-export function historyHeadline(events: HistoryEvent[]): Headline {
-  const att = [...events]
+// Última marcação de presença da aula, se houver
+export const attendanceOf = (events: HistoryEvent[]) =>
+  [...events]
     .reverse()
     .find((e) => ["PRESENT", "ABSENT", "NO_SHOW"].includes(e.type));
+
+export const isUpcomingClass = (g: ClassHistory, now = Date.now()) =>
+  !!g.activeAppointment && new Date(g.startAt).getTime() >= now;
+
+export function historyHeadline(events: HistoryEvent[]): Headline {
+  const att = attendanceOf(events);
   if (att) {
     if (att.type === "PRESENT") return { label: "Compareceu", ...NEUTRAL };
     if (att.type === "ABSENT") return { label: "Faltou (avisou)", ...ROSE };

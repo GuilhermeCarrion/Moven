@@ -1,6 +1,6 @@
 import { apiPrivate } from "@/lib/axios";
 import { StudentPackage } from "@/types/models";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 export function useStudentPackages(studentId?: string) {
   return useQuery({
@@ -15,13 +15,20 @@ export function useStudentPackages(studentId?: string) {
   });
 }
 
+// Pacote mexe nos créditos da lista de alunos e da ficha
+const refresh = (qc: QueryClient, studentId: string) =>
+  Promise.all(
+    [["student-packages", studentId], ["student-record", studentId], ["students"]].map((queryKey) =>
+      qc.invalidateQueries({ queryKey }),
+    ),
+  );
+
 export function useAssignPackage() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: { studentId: string; planId: string }) =>
       apiPrivate.post("/student-packages", data),
-    onSuccess: (_res, vars) =>
-      qc.invalidateQueries({ queryKey: ["student-packages", vars.studentId] }),
+    onSuccess: (_res, vars) => refresh(qc, vars.studentId),
   });
 }
 
@@ -29,7 +36,6 @@ export function useCancelPackage(studentId: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => apiPrivate.delete(`/student-packages/${id}`),
-    onSuccess: () =>
-      qc.invalidateQueries({ queryKey: ["student-packages", studentId] }),
+    onSuccess: () => refresh(qc, studentId),
   });
 }

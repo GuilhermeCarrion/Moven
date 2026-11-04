@@ -413,6 +413,37 @@ input[type="number"] {
   }
 }
 
+/* Barras de rolagem no padrão do sistema: finas, arredondadas e sem trilho.
+   O cinza translúcido serve nos dois temas e também fora do .mv-app (landing, página do portal). */
+:root {
+  --mv-scroll: rgb(128 140 165 / 0.45);
+  --mv-scroll-hover: rgb(128 140 165 / 0.75);
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  /* a borda transparente afina a barra sem diminuir a área de pegar */
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--mv-scroll) content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--mv-scroll-hover) content-box;
+}
+/* só no Firefox: no Chrome, scrollbar-color desligaria as regras acima */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--mv-scroll) transparent;
+  }
+}
+
 @keyframes mv-marquee {
   to {
     transform: translateX(-50%);

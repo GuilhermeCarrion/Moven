@@ -4,7 +4,7 @@ import { DashCard } from "@/components/dashboard/DashCard";
 import { initials } from "@/components/layout/Sidebar";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { StudentForm } from "@/components/students/StudentForm";
-import { StudentPackages } from "@/components/students/StudentPackages";
+import { StudentRecord } from "@/components/students/StudentRecord";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { useConfirmAction } from "@/components/ui/confirm-dialog";
@@ -77,13 +77,13 @@ function Credits({ s }: { s: Student }) {
   );
 }
 
-/** Pacote em destaque no card do celular; tocar abre os pacotes do aluno. */
+/** Pacote em destaque no card do celular; tocar abre a ficha do aluno. */
 function PackageBox({ s, onOpen, canManage }: { s: Student; onOpen: () => void; canManage: boolean }) {
   const p = packageInfo(s);
   return (
     <button
       onClick={onOpen}
-      aria-label={`Pacotes de ${s.name}`}
+      aria-label={`Ficha e pacotes de ${s.name}`}
       className={`flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-3 py-2 text-left transition-colors ${
         !p
           ? "border border-dashed border-[var(--mv-line)] text-[var(--mv-text-soft)] hover:bg-[var(--mv-brand-50)]"
@@ -149,18 +149,18 @@ export default function AlunosPage() {
   const [editing, setEditing] = useState<Student | null>(null);
   const [search, setSearch] = useState("");
   const [showInactive, setShowInactive] = useState(false);
-  const [packagesOf, setPackagesOf] = useState<Student | null>(null);
+  const [recordOf, setRecordOf] = useState<Student | null>(null);
 
-  // /alunos?pacotes=<id> (vindo da dashboard) abre direto os pacotes do aluno.
+  // /alunos?pacotes=<id> (vindo da dashboard) abre direto a ficha do aluno.
   // Lê a URL no navegador em vez de useSearchParams, que exigiria Suspense no build.
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("pacotes");
     const found = id && students?.find((s) => s.id === id);
-    if (found) setPackagesOf(found);
+    if (found) setRecordOf(found);
   }, [students]);
 
-  const closePackages = () => {
-    setPackagesOf(null);
+  const closeRecord = () => {
+    setRecordOf(null);
     // tira o ?pacotes= para o modal não reabrir quando a lista recarregar
     window.history.replaceState(null, "", window.location.pathname);
   };
@@ -197,9 +197,9 @@ export default function AlunosPage() {
     <div className="flex justify-end gap-1">
       {withPackage && (
         <button
-          onClick={() => setPackagesOf(s)}
-          title="Pacotes e créditos"
-          aria-label={`Pacotes de ${s.name}`}
+          onClick={() => setRecordOf(s)}
+          title="Ficha e pacotes"
+          aria-label={`Ficha e pacotes de ${s.name}`}
           className={`${iconBtn} bg-[var(--mv-brand-50)] text-[var(--mv-brand-700)] hover:bg-[var(--mv-brand-100)]`}
         >
           <Package className="h-[18px] w-[18px]" />
@@ -355,7 +355,12 @@ export default function AlunosPage() {
                       <div className="flex items-center gap-3">
                         {avatar(s)}
                         <div className="min-w-0">
-                          <p className="truncate font-semibold text-[var(--mv-text)]">{s.name}</p>
+                          <button
+                            onClick={() => setRecordOf(s)}
+                            className="block max-w-full truncate text-left font-semibold text-[var(--mv-text)] underline-offset-4 hover:underline"
+                          >
+                            {s.name}
+                          </button>
                           {s.email && (
                             <p className="truncate text-xs text-[var(--mv-text-soft)]">{s.email}</p>
                           )}
@@ -390,7 +395,12 @@ export default function AlunosPage() {
                 <div className="flex items-center gap-3">
                   {avatar(s)}
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold text-[var(--mv-text)]">{s.name}</p>
+                    <button
+                      onClick={() => setRecordOf(s)}
+                      className="block max-w-full truncate text-left font-semibold text-[var(--mv-text)] underline-offset-4 hover:underline"
+                    >
+                      {s.name}
+                    </button>
                     <p className="text-sm tabular-nums text-[var(--mv-text-soft)]">
                       {formatPhone(s.phone)}
                     </p>
@@ -398,7 +408,7 @@ export default function AlunosPage() {
                   <StatusChip active={s.active} />
                 </div>
                 <div className="mt-2.5 flex items-center gap-2 pl-[52px]">
-                  <PackageBox s={s} onOpen={() => setPackagesOf(s)} canManage={canManage} />
+                  <PackageBox s={s} onOpen={() => setRecordOf(s)} canManage={canManage} />
                   {actions(s, false)}
                 </div>
               </li>
@@ -451,16 +461,36 @@ export default function AlunosPage() {
       </Modal>
 
       <Modal
-        open={!!packagesOf}
-        onClose={closePackages}
-        title="Pacotes e créditos"
-        description={packagesOf?.name}
+        wide
+        open={!!recordOf}
+        onClose={closeRecord}
+        title={recordOf ? `Ficha de ${recordOf.name}` : "Ficha do aluno"}
+        header={
+          recordOf && (
+            <div className="flex min-w-0 items-center gap-3">
+              {avatar(recordOf)}
+              <div className="min-w-0">
+                <h2 className="flex items-center gap-2.5 text-lg font-bold text-[var(--mv-text)] sm:text-2xl sm:tracking-tight">
+                  <span className="truncate">{recordOf.name}</span>
+                  <StatusChip active={recordOf.active} />
+                </h2>
+                <p className="truncate text-sm tabular-nums text-[var(--mv-text-soft)]">
+                  {formatPhone(recordOf.phone)}
+                  {recordOf.email && ` · ${recordOf.email}`}
+                </p>
+              </div>
+            </div>
+          )
+        }
       >
-        {packagesOf && (
-          <StudentPackages
-            studentId={packagesOf.id}
-            studentActive={packagesOf.active}
+        {recordOf && (
+          <StudentRecord
+            student={recordOf}
             readOnly={!canManage}
+            onEdit={() => {
+              closeRecord();
+              setEditing(recordOf);
+            }}
           />
         )}
       </Modal>

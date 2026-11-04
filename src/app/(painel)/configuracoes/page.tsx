@@ -3,13 +3,15 @@
 import { DashCard } from "@/components/dashboard/DashCard";
 import { BrandColorCard } from "@/components/settings/BrandColorCard";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { RestrictedChip, RestrictedField, selectCls } from "@/components/schedule/ClassSessionForm";
+import { RestrictedChip, RestrictedField } from "@/components/schedule/ClassSessionForm";
 import { Button } from "@/components/ui/button";
 import { useConfirmAction } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Modal } from "@/components/ui/modal";
+import { Select } from "@/components/ui/select";
 import { useProfessors } from "@/hooks/useProfessors";
+import { useSlideIn } from "@/hooks/useSlideIn";
 import {
   Settings,
   useCreateSlot,
@@ -30,6 +32,10 @@ import { toast } from "sonner";
 type Slot = Settings["slots"][number];
 type Template = Settings["templates"][number];
 
+const TABS = [
+  { value: "grade", label: "Grade de aulas" },
+  { value: "academia", label: "Academia" },
+] as const;
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // exibe começando pela segunda
 const TEMPLATE_NUMBERS = ["durationMin", "minCapacity", "capacity"];
 const TIME_PATTERN = "([01]\\d|2[0-3]):[0-5]\\d"; // o mesmo TIME_RE do schema, para o aviso do navegador
@@ -103,8 +109,18 @@ export default function ConfiguracoesPage() {
   const deleteSlot = useDeleteSlot();
   const danger = useConfirmAction();
 
+  const [tab, setTab] = useState<(typeof TABS)[number]["value"]>("grade");
+  const slide = useSlideIn(TABS.findIndex((t) => t.value === tab));
+  // As duas abas ficam montadas (hidden): trocar de aba não perde o que já foi digitado.
+  // Sair do hidden reinicia a animação de entrada, sem precisar remontar.
+  const panel = (value: typeof tab) =>
+    tab === value
+      ? `space-y-4 motion-safe:animate-in fade-in-0 duration-300 ease-out sm:space-y-5 ${slide}`
+      : "hidden";
+
   const [showOff, setShowOff] = useState(false);
   const [openDays, setOpenDays] = useState<number[]>([]);
+  const [creatingSlot, setCreatingSlot] = useState(false);
   const [editing, setEditing] = useState<Slot | null>(null);
   const [editingTemplate, setEditingTemplate] = useState<Template | null>(null);
 
@@ -223,35 +239,74 @@ export default function ConfiguracoesPage() {
     <>
       <div>
         <Label htmlFor={`${prefix}-template`}>Template</Label>
-        <select id={`${prefix}-template`} name="templateId" className={selectCls} required defaultValue={slot?.templateId ?? ""}>
-          <option value="" disabled>
-            Selecione...
-          </option>
-          {data.templates.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
+        <Select
+          id={`${prefix}-template`}
+          name="templateId"
+          required
+          defaultValue={slot?.templateId}
+          options={data.templates.map((t) => ({ value: t.id, label: t.name }))}
+        />
       </div>
       <div>
         <Label htmlFor={`${prefix}-professor`}>Professor</Label>
-        <select id={`${prefix}-professor`} name="professorId" className={selectCls} required defaultValue={slot?.professorId ?? ""}>
-          <option value="" disabled>
-            Selecione...
-          </option>
-          {/* professor inativo não está na lista: sem isto o select trocaria por outro sem avisar */}
-          {slot && !professors?.some((p) => p.id === slot.professorId) && (
-            <option value={slot.professorId}>{slot.professor.name} (inativo)</option>
-          )}
-          {professors?.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+        <Select
+          id={`${prefix}-professor`}
+          name="professorId"
+          required
+          defaultValue={slot?.professorId}
+          options={[
+            // professor inativo não está na lista: sem isto o select trocaria por outro sem avisar
+            ...(slot && !professors?.some((p) => p.id === slot.professorId)
+              ? [{ value: slot.professorId, label: `${slot.professor.name} (inativo)` }]
+              : []),
+            ...(professors ?? []).map((p) => ({ value: p.id, label: p.name })),
+          ]}
+        />
       </div>
     </>
+  );
+
+  const slotForm = (prefix: string) => (
+    <form onSubmit={onCreateSlot} className="space-y-4">
+      <fieldset>
+        <legend className="mb-1.5 text-sm font-medium text-[var(--mv-text)]">Dias da semana</legend>
+        <div className="grid grid-cols-4 gap-1.5 sm:flex sm:flex-wrap">
+          {WEEK_ORDER.map((wd) => (
+            <label
+              key={wd}
+              className="flex h-11 cursor-pointer select-none items-center justify-center rounded-xl border border-[var(--mv-line)] text-sm font-semibold text-[var(--mv-text-soft)] transition-colors hover:bg-[var(--mv-brand-50)] has-[:checked]:border-transparent has-[:checked]:bg-[var(--mv-brand)] has-[:checked]:text-white has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[var(--mv-brand)]/20 sm:w-16"
+            >
+              <input type="checkbox" name="weekdays" value={wd} className="sr-only" />
+              {WEEKDAYS[wd].slice(0, 3)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="grid items-end gap-3 sm:grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)]">
+        <div>
+          <Label htmlFor={`${prefix}-time`}>Horário</Label>
+          <Input id={`${prefix}-time`} name="time" {...masked("time")} pattern={TIME_PATTERN} title="Hora como 08:00" required />
+        </div>
+        {refSelects(prefix)}
+      </div>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <RestrictedField name="restricted" />
+        <div className="flex flex-shrink-0 gap-2 sm:justify-end">
+          <Button type="reset" variant="secondary">
+            Limpar
+          </Button>
+          <Button type="submit" disabled={createSlot.isPending} className="flex-1 sm:flex-none">
+            <Plus className="h-[18px] w-[18px]" /> Adicionar
+          </Button>
+        </div>
+      </div>
+      {!data.templates.length && (
+        <p className="text-sm text-amber-700 dark:text-amber-300">
+          Crie um template mais abaixo antes de adicionar horários.
+        </p>
+      )}
+    </form>
   );
 
   return (
@@ -262,182 +317,165 @@ export default function ConfiguracoesPage() {
         description="A grade fixa de aulas, os modelos de turma, o prazo de cancelamento e a cor da academia."
       />
 
-      {/* Novo horário: no topo, para não precisar rolar a grade */}
-      <DashCard
-        title="Novo horário"
-        subtitle="Marque um ou mais dias: o mesmo horário é criado em todos eles."
-      >
-        <form onSubmit={onCreateSlot} className="space-y-4">
-          <fieldset>
-            <legend className="mb-1.5 text-sm font-medium text-[var(--mv-text)]">Dias da semana</legend>
-            <div className="grid grid-cols-4 gap-1.5 sm:flex sm:flex-wrap">
-              {WEEK_ORDER.map((wd) => (
-                <label
-                  key={wd}
-                  className="flex h-11 cursor-pointer select-none items-center justify-center rounded-xl border border-[var(--mv-line)] text-sm font-semibold text-[var(--mv-text-soft)] transition-colors hover:bg-[var(--mv-brand-50)] has-[:checked]:border-transparent has-[:checked]:bg-[var(--mv-brand)] has-[:checked]:text-white has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-[var(--mv-brand)]/20 sm:w-16"
-                >
-                  <input type="checkbox" name="weekdays" value={wd} className="sr-only" />
-                  {WEEKDAYS[wd].slice(0, 3)}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          <div className="grid items-end gap-3 sm:grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)]">
-            <div>
-              <Label htmlFor="slot-time">Horário</Label>
-              <Input id="slot-time" name="time" {...masked("time")} pattern={TIME_PATTERN} title="Hora como 08:00" required />
-            </div>
-            {refSelects("slot")}
-          </div>
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <RestrictedField name="restricted" />
-            <div className="flex flex-shrink-0 gap-2 sm:justify-end">
-              <Button type="reset" variant="secondary">
-                Limpar
-              </Button>
-              <Button type="submit" disabled={createSlot.isPending} className="flex-1 sm:flex-none">
-                <Plus className="h-[18px] w-[18px]" /> Adicionar
-              </Button>
-            </div>
-          </div>
-          {!data.templates.length && (
-            <p className="text-sm text-amber-700 dark:text-amber-300">
-              Crie um template mais abaixo antes de adicionar horários.
-            </p>
-          )}
-        </form>
-      </DashCard>
-
-      {/* Grade: uma coluna por dia, cada uma com a linha do tempo das aulas */}
-      <DashCard
-        title="Grade semanal"
-        subtitle="Horários fixos que viram aulas toda semana. Clique em um horário para alterar."
-        action={
+      <div className="grid grid-cols-2 gap-1 rounded-xl border border-[var(--mv-line)] bg-[var(--mv-surface)] p-1 sm:max-w-sm">
+        {TABS.map((t) => (
           <button
+            key={t.value}
             type="button"
-            onClick={() => setShowOff((v) => !v)}
-            aria-pressed={showOff}
-            className={`flex h-10 flex-shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors ${
-              showOff
-                ? "border-transparent bg-[var(--mv-brand-100)] text-[var(--mv-brand-700)]"
-                : "border-[var(--mv-line)] text-[var(--mv-text-soft)] hover:bg-[var(--mv-brand-50)]"
+            onClick={() => setTab(t.value)}
+            aria-pressed={tab === t.value}
+            className={`h-10 rounded-lg text-sm font-semibold transition-colors ${
+              tab === t.value
+                ? "bg-[var(--mv-brand-100)] text-[var(--mv-brand-700)]"
+                : "text-[var(--mv-text-soft)] hover:bg-[var(--mv-brand-50)]"
             }`}
           >
-            <Power className="h-4 w-4" />
-            <span className="hidden sm:inline">Mostrar desativados</span>
-            <span className="sm:hidden">Desativados</span> ({offSlots})
+            {t.label}
           </button>
-        }
-      >
-        {!visible.length ? (
-          <p className="rounded-2xl border border-dashed border-[var(--mv-line)] py-8 text-center text-sm text-[var(--mv-text-soft)]">
-            {data.slots.length
-              ? "Todos os horários estão desativados."
-              : "Nenhum horário na grade ainda."}
-          </p>
-        ) : (
-          // Semana lado a lado só em tela larga (xl). Abaixo disso, cada dia abre e fecha como o card da agenda
-          <div className="grid items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 xl:gap-x-3 xl:gap-y-5">
-            {WEEK_ORDER.map((wd) => {
-              const slots = visible.filter((s) => s.weekday === wd);
-              const open = openDays.includes(wd);
-              return (
-                // dia vazio só ocupa lugar quando dá para ver a semana inteira lado a lado
-                <section
-                  key={wd}
-                  className={`min-w-0 overflow-hidden rounded-2xl bg-[var(--mv-brand-50)] xl:overflow-visible xl:rounded-none xl:bg-transparent ${slots.length ? "" : "hidden xl:block"}`}
-                >
-                  <h3>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setOpenDays((d) => (open ? d.filter((x) => x !== wd) : [...d, wd]))
-                      }
-                      aria-expanded={open}
-                      className="flex w-full items-center gap-2 p-3.5 text-left xl:pointer-events-none xl:border-b xl:border-[var(--mv-line)] xl:p-0 xl:pb-2"
-                    >
-                      <span className="flex-shrink-0 font-bold text-[var(--mv-text)]">{WEEKDAYS[wd]}</span>
-                      {/* fechado: os horários já ficam à vista */}
-                      <span
-                        className={`min-w-0 flex-1 truncate text-sm tabular-nums text-[var(--mv-text-soft)] xl:hidden ${open ? "invisible" : ""}`}
-                      >
-                        {slots.map((s) => s.time).join(" · ")}
-                      </span>
-                      <span className="mv-mono ml-auto hidden text-[11px] tabular-nums text-[var(--mv-text-soft)] xl:inline">{slots.length}</span>
-                      <ChevronDown
-                        className={`h-[18px] w-[18px] flex-shrink-0 text-[var(--mv-text-soft)] transition-transform xl:hidden ${open ? "rotate-180" : ""}`}
-                      />
-                    </button>
-                  </h3>
-                  {slots.length ? (
-                    <div
-                      className={`border-t border-[var(--mv-line)] bg-[color-mix(in_srgb,var(--mv-text)_5%,var(--mv-surface))] p-3 xl:block xl:border-0 xl:bg-transparent xl:p-0 xl:pt-3 ${open ? "" : "hidden"}`}
-                    >
-                    <ol className="relative space-y-2 before:absolute before:bottom-6 before:left-[5px] before:top-6 before:w-px before:bg-[var(--mv-line)]">
-                      {slots.map((s) => {
-                        const t = templateOf(s);
-                        return (
-                          <li key={s.id} className="relative pl-5">
-                            <span
-                              aria-hidden
-                              className={`absolute left-0 top-[18px] h-[11px] w-[11px] rounded-full ${
-                                s.active
-                                  ? "bg-[var(--mv-brand)] ring-4 ring-[var(--mv-brand)]/15"
-                                  : "border-2 border-[var(--mv-text-soft)]/50 bg-[var(--mv-surface)]"
-                              }`}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setEditing(s)}
-                              aria-label={`Alterar ${WEEKDAYS[wd]} às ${s.time}`}
-                              className={`w-full rounded-2xl p-3 text-left transition-colors ${
-                                s.active
-                                  ? "bg-[var(--mv-brand-50)] hover:bg-[var(--mv-brand-100)]"
-                                  : "border border-dashed border-[var(--mv-line)] opacity-60 hover:opacity-100"
-                              }`}
-                            >
-                              <span className="block text-lg font-bold leading-none tabular-nums text-[var(--mv-text)]">
-                                {s.time}
-                              </span>
-                              {t && (
-                                <span className="mt-1 block text-xs tabular-nums text-[var(--mv-text-soft)]">
-                                  até {endTime(s.time, t.durationMin)}
-                                </span>
-                              )}
-                              <span className="mt-2 line-clamp-2 text-sm font-semibold leading-snug text-[var(--mv-text)]">
-                                {s.template.name}
-                              </span>
-                              <span className="block truncate text-xs text-[var(--mv-text-soft)]">
-                                {s.professor.name}
-                              </span>
-                              {s.restricted && (
-                                <span className="mt-2 mr-1 inline-block">
-                                  <RestrictedChip />
-                                </span>
-                              )}
-                              {!s.active && (
-                                <span className="mt-2 inline-block rounded-full bg-slate-500/10 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                                  Desativado
-                                </span>
-                              )}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ol>
-                    </div>
-                  ) : (
-                    <p className="mt-3 text-sm text-[var(--mv-text-soft)]">Sem aulas</p>
-                  )}
-                </section>
-              );
-            })}
-          </div>
-        )}
-      </DashCard>
+        ))}
+      </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className={panel("grade")}>
+        {/* Novo horário: no topo, para não precisar rolar a grade; no celular abre numa janela */}
+        <Button onClick={() => setCreatingSlot(true)} className="w-full sm:hidden">
+          <Plus className="h-[18px] w-[18px]" /> Novo horário
+        </Button>
+        <DashCard
+          className="hidden sm:block"
+          title="Novo horário"
+          subtitle="Marque um ou mais dias: o mesmo horário é criado em todos eles."
+        >
+          {slotForm("slot")}
+        </DashCard>
+
+        {/* Grade: uma coluna por dia, cada uma com a linha do tempo das aulas */}
+        <DashCard
+          title="Grade semanal"
+          subtitle="Horários fixos que viram aulas toda semana. Clique em um horário para alterar."
+          action={
+            <button
+              type="button"
+              onClick={() => setShowOff((v) => !v)}
+              aria-pressed={showOff}
+              className={`flex h-10 flex-shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors ${
+                showOff
+                  ? "border-transparent bg-[var(--mv-brand-100)] text-[var(--mv-brand-700)]"
+                  : "border-[var(--mv-line)] text-[var(--mv-text-soft)] hover:bg-[var(--mv-brand-50)]"
+              }`}
+            >
+              <Power className="h-4 w-4" />
+              <span className="hidden sm:inline">Mostrar desativados</span>
+              <span className="sm:hidden">Desativados</span> ({offSlots})
+            </button>
+          }
+        >
+          {!visible.length ? (
+            <p className="rounded-2xl border border-dashed border-[var(--mv-line)] py-8 text-center text-sm text-[var(--mv-text-soft)]">
+              {data.slots.length
+                ? "Todos os horários estão desativados."
+                : "Nenhum horário na grade ainda."}
+            </p>
+          ) : (
+            // Semana lado a lado só em tela larga (xl). Abaixo disso, cada dia abre e fecha como o card da agenda
+            <div className="grid items-start gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 xl:gap-x-3 xl:gap-y-5">
+              {WEEK_ORDER.map((wd) => {
+                const slots = visible.filter((s) => s.weekday === wd);
+                const open = openDays.includes(wd);
+                return (
+                  // dia vazio só ocupa lugar quando dá para ver a semana inteira lado a lado
+                  <section
+                    key={wd}
+                    className={`min-w-0 overflow-hidden rounded-2xl bg-[var(--mv-brand-50)] xl:overflow-visible xl:rounded-none xl:bg-transparent ${slots.length ? "" : "hidden xl:block"}`}
+                  >
+                    <h3>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenDays((d) => (open ? d.filter((x) => x !== wd) : [...d, wd]))
+                        }
+                        aria-expanded={open}
+                        className="flex w-full items-center gap-2 p-3.5 text-left xl:pointer-events-none xl:border-b xl:border-[var(--mv-line)] xl:p-0 xl:pb-2"
+                      >
+                        <span className="flex-shrink-0 font-bold text-[var(--mv-text)]">{WEEKDAYS[wd]}</span>
+                        {/* fechado: os horários já ficam à vista */}
+                        <span
+                          className={`min-w-0 flex-1 truncate text-sm tabular-nums text-[var(--mv-text-soft)] xl:hidden ${open ? "invisible" : ""}`}
+                        >
+                          {slots.map((s) => s.time).join(" · ")}
+                        </span>
+                        <span className="mv-mono ml-auto hidden text-[11px] tabular-nums text-[var(--mv-text-soft)] xl:inline">{slots.length}</span>
+                        <ChevronDown
+                          className={`h-[18px] w-[18px] flex-shrink-0 text-[var(--mv-text-soft)] transition-transform xl:hidden ${open ? "rotate-180" : ""}`}
+                        />
+                      </button>
+                    </h3>
+                    {slots.length ? (
+                      <div
+                        className={`border-t border-[var(--mv-line)] bg-[color-mix(in_srgb,var(--mv-text)_5%,var(--mv-surface))] p-3 xl:block xl:border-0 xl:bg-transparent xl:p-0 xl:pt-3 ${open ? "" : "hidden"}`}
+                      >
+                      <ol className="relative space-y-2 before:absolute before:bottom-6 before:left-[5px] before:top-6 before:w-px before:bg-[var(--mv-line)]">
+                        {slots.map((s) => {
+                          const t = templateOf(s);
+                          return (
+                            <li key={s.id} className="relative pl-5">
+                              <span
+                                aria-hidden
+                                className={`absolute left-0 top-[18px] h-[11px] w-[11px] rounded-full ${
+                                  s.active
+                                    ? "bg-[var(--mv-brand)] ring-4 ring-[var(--mv-brand)]/15"
+                                    : "border-2 border-[var(--mv-text-soft)]/50 bg-[var(--mv-surface)]"
+                                }`}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setEditing(s)}
+                                aria-label={`Alterar ${WEEKDAYS[wd]} às ${s.time}`}
+                                className={`w-full rounded-2xl p-3 text-left transition-colors ${
+                                  s.active
+                                    ? "bg-[var(--mv-brand-50)] hover:bg-[var(--mv-brand-100)]"
+                                    : "border border-dashed border-[var(--mv-line)] opacity-60 hover:opacity-100"
+                                }`}
+                              >
+                                <span className="block text-lg font-bold leading-none tabular-nums text-[var(--mv-text)]">
+                                  {s.time}
+                                </span>
+                                {t && (
+                                  <span className="mt-1 block text-xs tabular-nums text-[var(--mv-text-soft)]">
+                                    até {endTime(s.time, t.durationMin)}
+                                  </span>
+                                )}
+                                <span className="mt-2 line-clamp-2 text-sm font-semibold leading-snug text-[var(--mv-text)]">
+                                  {s.template.name}
+                                </span>
+                                <span className="block truncate text-xs text-[var(--mv-text-soft)]">
+                                  {s.professor.name}
+                                </span>
+                                {s.restricted && (
+                                  <span className="mt-2 mr-1 inline-block">
+                                    <RestrictedChip />
+                                  </span>
+                                )}
+                                {!s.active && (
+                                  <span className="mt-2 inline-block rounded-full bg-slate-500/10 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                                    Desativado
+                                  </span>
+                                )}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                      </div>
+                    ) : (
+                      <p className="mt-3 text-sm text-[var(--mv-text-soft)]">Sem aulas</p>
+                    )}
+                  </section>
+                );
+              })}
+            </div>
+          )}
+        </DashCard>
+
         {/* Templates */}
         <DashCard
           title="Templates de aula"
@@ -497,103 +535,117 @@ export default function ConfiguracoesPage() {
             </form>
           </div>
         </DashCard>
+      </div>
 
-        <div className="space-y-4">
-        {/* Prazo de cancelamento */}
-        <DashCard
-          title="Prazo de cancelamento"
-          subtitle="Até esse prazo o aluno cancela sem custo. Depois dele, o crédito da aula é debitado."
-        >
-          <form
-            key={data.cancelWindowHours}
-            onSubmit={(e) =>
-              updateSettings.mutate(read(e, ["cancelWindowHours"]), feedback("Prazo salvo"))
-            }
-            className="flex items-end gap-2"
+      {/* Celular: prazo, disparos e cor, nessa ordem. Desktop: disparos ocupa a coluna da direita */}
+      <div className={panel("academia")}>
+        <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-2">
+          {/* Prazo de cancelamento */}
+          <DashCard
+            title="Prazo de cancelamento"
+            subtitle="Até esse prazo o aluno cancela sem custo. Depois dele, o crédito da aula é debitado."
           >
-            <div className="flex-1">
-              <Label htmlFor="cw-hours">Horas antes da aula</Label>
-              <Input
-                id="cw-hours"
-                name="cancelWindowHours"
-                type="number"
-                inputMode="numeric"
-                min={0}
-                max={48}
-                defaultValue={data.cancelWindowHours}
-              />
-            </div>
-            <Button type="submit" disabled={updateSettings.isPending}>
-              Salvar
-            </Button>
-          </form>
-        </DashCard>
-
-        {/* Disparos automáticos */}
-        <DashCard
-          title="Disparos automáticos"
-          subtitle="Quando saem o lembrete de aula e o aviso de vencimento do plano. As boas-vindas saem logo depois do cadastro."
-        >
-          <form
-            key={`${data.reminderHours}-${data.planExpiryDays}-${data.quietStart}-${data.quietEnd}`}
-            onSubmit={(e) =>
-              updateSettings.mutate(
-                read(e, ["reminderHours", "planExpiryDays"]),
-                feedback("Disparos salvos"),
-              )
-            }
-            className="space-y-4"
-          >
-            <div className="grid grid-cols-2 items-end gap-3">
-              <div>
-                <Label htmlFor="reminder-hours">Lembrete (horas antes)</Label>
+            <form
+              key={data.cancelWindowHours}
+              onSubmit={(e) =>
+                updateSettings.mutate(read(e, ["cancelWindowHours"]), feedback("Prazo salvo"))
+              }
+              className="flex items-end gap-2"
+            >
+              <div className="flex-1">
+                <Label htmlFor="cw-hours">Horas antes da aula</Label>
                 <Input
-                  id="reminder-hours"
-                  name="reminderHours"
+                  id="cw-hours"
+                  name="cancelWindowHours"
                   type="number"
                   inputMode="numeric"
-                  min={1}
-                  max={72}
-                  defaultValue={data.reminderHours}
-                  required
+                  min={0}
+                  max={48}
+                  defaultValue={data.cancelWindowHours}
                 />
               </div>
-              <div>
-                <Label htmlFor="expiry-days">Vencimento (dias antes)</Label>
-                <Input
-                  id="expiry-days"
-                  name="planExpiryDays"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={30}
-                  defaultValue={data.planExpiryDays}
-                  required
-                />
-              </div>
-              <div>
-                <Label htmlFor="quiet-start">Sem disparos das</Label>
-                <Input id="quiet-start" name="quietStart" {...masked("time")} pattern={TIME_PATTERN} title="Hora como 22:00" defaultValue={data.quietStart} required />
-              </div>
-              <div>
-                <Label htmlFor="quiet-end">Até as</Label>
-                <Input id="quiet-end" name="quietEnd" {...masked("time")} pattern={TIME_PATTERN} title="Hora como 07:00" defaultValue={data.quietEnd} required />
-              </div>
-            </div>
-            <p className="text-xs text-[var(--mv-text-soft)]">
-              O que cairia nesse período sai 1 hora antes de ele começar. Para não bloquear nada, use o mesmo horário nos dois campos.
-            </p>
-            <div className="flex justify-end">
               <Button type="submit" disabled={updateSettings.isPending}>
                 Salvar
               </Button>
-            </div>
-          </form>
-        </DashCard>
+            </form>
+          </DashCard>
 
-        <BrandColorCard saved={data.brandColor} />
+          {/* Disparos automáticos */}
+          <DashCard
+            className="lg:col-start-2 lg:row-span-2 lg:row-start-1"
+            title="Disparos automáticos"
+            subtitle="Quando saem o lembrete de aula e o aviso de vencimento do plano. As boas-vindas saem logo depois do cadastro."
+          >
+            <form
+              key={`${data.reminderHours}-${data.planExpiryDays}-${data.quietStart}-${data.quietEnd}`}
+              onSubmit={(e) =>
+                updateSettings.mutate(
+                  read(e, ["reminderHours", "planExpiryDays"]),
+                  feedback("Disparos salvos"),
+                )
+              }
+              className="space-y-4"
+            >
+              <div className="grid grid-cols-2 items-end gap-3">
+                <div>
+                  <Label htmlFor="reminder-hours">Lembrete (horas antes)</Label>
+                  <Input
+                    id="reminder-hours"
+                    name="reminderHours"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={72}
+                    defaultValue={data.reminderHours}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="expiry-days">Vencimento (dias antes)</Label>
+                  <Input
+                    id="expiry-days"
+                    name="planExpiryDays"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={30}
+                    defaultValue={data.planExpiryDays}
+                    required
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="quiet-start">Sem disparos das</Label>
+                  <Input id="quiet-start" name="quietStart" {...masked("time")} pattern={TIME_PATTERN} title="Hora como 22:00" defaultValue={data.quietStart} required />
+                </div>
+                <div>
+                  <Label htmlFor="quiet-end">Até as</Label>
+                  <Input id="quiet-end" name="quietEnd" {...masked("time")} pattern={TIME_PATTERN} title="Hora como 07:00" defaultValue={data.quietEnd} required />
+                </div>
+              </div>
+              <p className="text-xs text-[var(--mv-text-soft)]">
+                O que cairia nesse período sai 1 hora antes de ele começar. Para não bloquear nada, use o mesmo horário nos dois campos.
+              </p>
+              <div className="flex justify-end">
+                <Button type="submit" disabled={updateSettings.isPending}>
+                  Salvar
+                </Button>
+              </div>
+            </form>
+          </DashCard>
+
+          <BrandColorCard saved={data.brandColor} />
         </div>
       </div>
+
+      {/* Celular: continua aberta depois de adicionar, para criar outro mudando só a hora ou os dias */}
+      <Modal
+        open={creatingSlot}
+        onClose={() => setCreatingSlot(false)}
+        title="Novo horário"
+        description="Marque um ou mais dias: o mesmo horário é criado em todos eles."
+      >
+        {slotForm("new-slot")}
+      </Modal>
 
       {/* Alterar um horário da grade */}
       <Modal
@@ -630,13 +682,12 @@ export default function ConfiguracoesPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <Label htmlFor="edit-weekday">Dia</Label>
-                <select id="edit-weekday" name="weekday" className={selectCls} defaultValue={editing.weekday}>
-                  {WEEK_ORDER.map((wd) => (
-                    <option key={wd} value={wd}>
-                      {WEEKDAYS[wd]}
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  id="edit-weekday"
+                  name="weekday"
+                  defaultValue={String(editing.weekday)}
+                  options={WEEK_ORDER.map((wd) => ({ value: String(wd), label: WEEKDAYS[wd] }))}
+                />
               </div>
               <div>
                 <Label htmlFor="edit-time">Horário</Label>

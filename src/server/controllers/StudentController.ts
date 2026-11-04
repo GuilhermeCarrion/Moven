@@ -1,9 +1,13 @@
 import { studentSchema, studentUpdateSchema } from "@/schemas/students.schema";
 import { StudentService } from "../services/StudentService";
+import { StudentAppointmentService } from "../services/StudentAppointmentService";
+import { StudentProfileRepository } from "../services/StudentProfileService";
 import { NextResponse } from "next/server";
 import { AppError, handleError } from "@/lib/errors";
 
 const studentService = new StudentService();
+const appointments = new StudentAppointmentService();
+const profiles = new StudentProfileRepository();
 
 export class StudentController {
   async store(req: Request, academyId: string) {
@@ -39,6 +43,22 @@ export class StudentController {
     try {
       const student = await studentService.getById(id, academyId);
       return NextResponse.json(student, { status: 200 });
+    } catch (error) {
+      return handleError(error);
+    }
+  }
+
+  // Ficha do aluno no painel: o mesmo histórico, saldo e agenda fixa que ele vê no portal
+  async record(id: string, academyId: string) {
+    try {
+      await studentService.getById(id, academyId); // aluno de outra academia: 404
+      const [history, credits, recurrence] = await Promise.all([
+        appointments.history(id, academyId),
+        profiles.getCredits(id, academyId),
+        appointments.getRecurrence(id, academyId),
+      ]);
+      const fixed = recurrence.slots.filter((s) => recurrence.mine.includes(s.id));
+      return NextResponse.json({ history, credits, fixed }, { status: 200 });
     } catch (error) {
       return handleError(error);
     }

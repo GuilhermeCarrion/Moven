@@ -19,7 +19,8 @@ import { toast } from "sonner";
 import { Button } from "../ui/button";
 import { Modal } from "../ui/modal";
 import { useConfirmAction } from "@/components/ui/confirm-dialog";
-import { ClassSessionForm, selectCls } from "./ClassSessionForm";
+import { ClassSessionForm } from "./ClassSessionForm";
+import { Select } from "@/components/ui/select";
 
 // exportados para a réplica da landing (Recursos › Presença)
 export const apptStatus: Record<AppointmentStatus, { label: string; cls: string }> = {
@@ -231,21 +232,16 @@ export function SessionDetail({ session }: { session: ClassSession }) {
           </p>
         )}
         <div className="flex gap-2">
-          <select
+          <Select
             aria-label="Agendar aluno"
+            placeholder="Agendar aluno..."
             value={studentId}
-            onChange={(e) => setStudentId(e.target.value)}
-            className={`${selectCls} flex-1`}
-          >
-            <option value="">Agendar aluno...</option>
-            {students
-              ?.filter((s) => s.active && !activeAppts?.some((a) => a.studentId === s.id))
-              .map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-          </select>
+            onValueChange={setStudentId}
+            className="flex-1"
+            options={(students ?? [])
+              .filter((s) => s.active && !activeAppts?.some((a) => a.studentId === s.id))
+              .map((s) => ({ value: s.id, label: s.name }))}
+          />
           <Button
             onClick={handleBook}
             disabled={book.isPending}

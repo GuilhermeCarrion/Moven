@@ -2,6 +2,9 @@
 
 import { apiPrivate } from "@/lib/axios";
 import { Student } from "@/types/models";
+import type { ClassHistory } from "./useStudentHistory";
+import type { StudentCredits } from "./useStudentCredits";
+import type { GridSlot } from "./useStudentRecurrence";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 const KEY = ["students"];
@@ -18,6 +21,20 @@ export function useStudent(id?: string) {
     queryKey: ["students", id],
     queryFn: async () =>
       (await apiPrivate.get<Student>(`/students/${id}`)).data,
+  });
+}
+
+export interface StudentRecord {
+  history: ClassHistory[];
+  credits: StudentCredits;
+  fixed: GridSlot[]; // agenda fixa do aluno
+}
+
+export function useStudentRecord(id: string) {
+  return useQuery({
+    queryKey: ["student-record", id],
+    queryFn: async () =>
+      (await apiPrivate.get<StudentRecord>(`/students/${id}/record`)).data,
   });
 }
 

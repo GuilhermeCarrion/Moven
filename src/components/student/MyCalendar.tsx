@@ -4,7 +4,7 @@ import { useState } from "react";
 import { MonthCalendar } from "@/components/schedule/MonthCalendar";
 import { ClassHistory, useStudentHistory } from "@/hooks/useStudentHistory";
 import { useStudentRecurrence } from "@/hooks/useStudentRecurrence";
-import { calDot, CALENDAR_LEGEND, HOLLOW, scheduleGaps } from "@/lib/myClasses";
+import { calDot, CALENDAR_LEGEND, HOLLOW, isUpcomingClass, scheduleGaps } from "@/lib/myClasses";
 import { upcomingOccurrences } from "@/lib/schedule";
 
 /** Aulas do próprio aluno: status de cada uma e o calendário do mês (Minhas aulas e Aulas). */
@@ -22,8 +22,7 @@ export function useMyClasses() {
   const now = Date.now();
 
   const groups = [...(data ?? [])].sort(byDate);
-  const isUpcoming = (g: ClassHistory) =>
-    !!g.activeAppointment && new Date(g.startAt).getTime() >= now;
+  const isUpcoming = (g: ClassHistory) => isUpcomingClass(g, now);
   const upcoming = groups.filter(isUpcoming);
   const history = groups.filter((g) => !isUpcoming(g)).reverse();
 

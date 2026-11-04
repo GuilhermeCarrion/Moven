@@ -126,8 +126,17 @@ A cor vem de `Academy.brandColor` e se escolhe em Configurações (`BrandColorCa
 - Listas: tabela só a partir de `xl` (1280px); abaixo disso, lista em cards (ver `src/app/(painel)/alunos/page.tsx`).
 - Ações por linha: botões-ícone de 40px com `aria-label`; a ação principal da linha leva o tom claro da marca.
 - Telas já no padrão (com tema escuro liberado): `/login`, `/dashboard`, `/alunos`, `/professores`, `/planos`, `/agendamentos`, `/mensagens`, `/usuarios`, `/perfil`, `/configuracoes`.
-- Configurações: prazo e templates numa coluna (380px), grade semanal ao lado. Cada horário é uma linha
-  em `brand-50` (desativado = tracejado e apagado); no celular, horário + botão em cima e os selects embaixo.
+- Configurações: duas abas (segmentado igual ao do portal). **Grade de aulas** = novo horário (card no desktop,
+  botão que abre janela no celular), grade semanal e templates. **Academia** = prazo, disparos e cor (duas colunas
+  no `lg`, disparos à direita). As abas ficam montadas (`hidden`) para não perder o que foi digitado; cada horário
+  segue em `brand-50` (desativado = tracejado e apagado).
+- Ficha do aluno (`StudentRecord`, em `/alunos`): janela `wide` do `Modal`, sem rota própria. Resumo em 4 blocos
+  sempre à vista e 4 abas: Pacotes (atribuir e ativos à esquerda, anteriores à direita), Aulas (próximas e histórico
+  lado a lado, com a mesma `ClassRow` de Minhas aulas), Agenda fixa e Cadastro. No `lg` só o conteúdo da aba rola; no
+  celular tudo rola junto e as abas grudam no topo. Dados em `GET /students/[id]/record`.
+- Select: sempre o `components/ui/select.tsx` (Base UI), nunca o `<select>` nativo, que não aceita o visual do
+  sistema. Em formulário vale como o nativo (`name`, `required`, reset); com react-hook-form, via `Controller`.
+- Barras de rolagem: globais em `globals.css` (finas, arredondadas, sem trilho, na cor do tema).
 - Portal do aluno (foco no celular): `/aluno/login` segue o login do painel com o texto do aluno ("Sua próxima
   aula *começa aqui.*"). Painel de marca mais baixo no celular (40svh, 250px em telas baixas) para o "Entrar"
   caber sem rolar até no iPhone SE. CPF com máscara e pulo automático para a data; data digitada (DD/MM/AAAA,
