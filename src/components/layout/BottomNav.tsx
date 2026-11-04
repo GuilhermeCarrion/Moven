@@ -150,7 +150,7 @@ export function BottomNav({
 
       {/* Barra inferior (acima do escurecimento quando a gaveta está aberta) */}
       <nav
-        className={`mv-glass fixed inset-x-2 bottom-2 flex items-stretch rounded-[22px] pb-[env(safe-area-inset-bottom)] lg:hidden ${
+        className={`mv-liquid fixed inset-x-2 bottom-2 flex items-stretch rounded-[22px] pb-[env(safe-area-inset-bottom)] lg:hidden ${
           moreOpen ? "z-50" : "z-30"
         }`}
       >

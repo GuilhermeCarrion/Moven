@@ -9,6 +9,8 @@ import { ClassSessionRepository } from "../repositories/ClassSessionRepository";
 import { RecurrenceRepository } from "../repositories/RecurrenceRepository";
 import { ClassSessionService } from "./ClassSessionService";
 import { RecurrenceService } from "./RecurrenceService";
+import { JobService } from "./JobService";
+import { SettingsData } from "@/schemas/schedule.schema";
 
 const repo = new ScheduleRepository();
 const academies = new AcademyReposistory();
@@ -17,6 +19,7 @@ const sessions = new ClassSessionRepository();
 const recurrences = new RecurrenceRepository();
 const classSessionService = new ClassSessionService();
 const recurrence = new RecurrenceService();
+const jobs = new JobService();
 
 type TemplateData = {
   name: string;
@@ -47,16 +50,26 @@ export class ScheduleService {
     return {
       cancelWindowHours: settings?.cancelWindowHours ?? 4,
       brandColor: settings?.brandColor ?? null,
+      reminderHours: settings?.reminderHours ?? 12,
+      planExpiryDays: settings?.planExpiryDays ?? 3,
+      quietStart: settings?.quietStart ?? "22:00",
+      quietEnd: settings?.quietEnd ?? "07:00",
       templates,
       slots,
     };
   }
 
-  async updateSettings(
-    academyId: string,
-    data: { cancelWindowHours?: number; brandColor?: string },
-  ) {
-    return await academies.updateSettings(academyId, data);
+  async updateSettings(academyId: string, data: SettingsData) {
+    const updated = await academies.updateSettings(academyId, data);
+    // O que ainda está na fila segue a regra nova
+    if (
+      data.reminderHours !== undefined ||
+      data.planExpiryDays !== undefined ||
+      data.quietStart !== undefined ||
+      data.quietEnd !== undefined
+    )
+      await jobs.reschedule(academyId, updated);
+    return updated;
   }
 
   async createTemplate(academyId: string, data: TemplateData) {

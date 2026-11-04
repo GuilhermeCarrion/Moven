@@ -86,6 +86,10 @@ model Academy {
   conversations Conversation[]
   cancelWindowHours Int @default(4) // prazo de cancelamento = momento do débito
   brandColor String? // cor da academia (#rrggbb); vazio = azul Moven
+  reminderHours Int @default(12) // lembrete de aula: horas antes
+  planExpiryDays Int @default(3) // aviso de vencimento: dias antes
+  quietStart String @default("22:00") // sem disparos automáticos daqui...
+  quietEnd String @default("07:00") // ...até aqui (pode virar a noite)
   classTemplates ClassTemplate[]
   scheduleSlots ScheduleSlot[]
   recurrences Recurrence[]

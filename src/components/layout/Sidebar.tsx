@@ -118,17 +118,9 @@ export function Sidebar({
         </button>
       )}
 
-      {/* Área do menu: as nuvens sobem da base (logo acima do usuário) e somem no topo */}
-      <div className="relative flex min-h-0 flex-1 flex-col">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_top,black,transparent)]"
-          style={{ "--mv-ambient-alpha": 0.55 } as React.CSSProperties}
-        >
-          <CloudField ambient spotlight={false} />
-        </div>
-
-        <nav className="relative flex-1 space-y-1 overflow-y-auto px-3 py-2">
+      {/* Menu em cima; as nuvens só na sobra abaixo dele: atrás dos itens elas apagavam o texto */}
+      <div className="flex min-h-0 flex-1 flex-col">
+        <nav className="min-h-0 space-y-1 overflow-y-auto px-3 py-2">
           {!isCollapsed && (
             <div className="flex items-center justify-between pb-1 pl-3">
               <p className="mv-mono text-[10px] uppercase tracking-[0.18em] text-[var(--mv-text-soft)]">
@@ -164,6 +156,14 @@ export function Sidebar({
               );
             })}
         </nav>
+
+        <div
+          aria-hidden
+          className="pointer-events-none relative min-h-0 flex-1 [mask-image:linear-gradient(to_top,black,transparent)]"
+          style={{ "--mv-ambient-alpha": 0.55 } as React.CSSProperties}
+        >
+          <CloudField ambient spotlight={false} />
+        </div>
       </div>
 
       {/* Usuário: embutido na sidebar. A área inteira leva ao perfil; sair e versão ficam aqui. */}

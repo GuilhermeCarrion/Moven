@@ -43,6 +43,51 @@ export class JobRespository {
     return due;
   }
 
+  // Fila ainda não tentada da academia, com a data de referência de cada job
+  async listPendingDated(academyId: string) {
+    const jobs = await prisma.job.findMany({
+      where: {
+        academyId,
+        status: JobStatus.PENDING,
+        attempts: 0, // quem falhou segue o intervalo de nova tentativa
+        type: { in: [JobType.PRESENCE_CONFIRMATION, JobType.PLAN_EXPIRY] },
+        relatedId: { not: null },
+      },
+      select: { id: true, type: true, relatedId: true, scheduledFor: true },
+    });
+    const ids = (type: JobType) =>
+      jobs.filter((j) => j.type === type).map((j) => j.relatedId!);
+
+    const [appointments, packages] = await Promise.all([
+      prisma.appointment.findMany({
+        where: { id: { in: ids(JobType.PRESENCE_CONFIRMATION) } },
+        select: { id: true, classSession: { select: { startAt: true } } },
+      }),
+      prisma.studentPackage.findMany({
+        where: { id: { in: ids(JobType.PLAN_EXPIRY) } },
+        select: { id: true, expiresAt: true },
+      }),
+    ]);
+    const classAt = new Map(appointments.map((a) => [a.id, a.classSession.startAt]));
+    const expiresAt = new Map(packages.map((p) => [p.id, p.expiresAt]));
+
+    return jobs.map((j) => ({
+      ...j,
+      date:
+        j.type === JobType.PLAN_EXPIRY
+          ? expiresAt.get(j.relatedId!)
+          : classAt.get(j.relatedId!),
+    }));
+  }
+
+  async setSchedule(changes: { id: string; scheduledFor: Date }[]) {
+    await prisma.$transaction(
+      changes.map(({ id, scheduledFor }) =>
+        prisma.job.update({ where: { id }, data: { scheduledFor } }),
+      ),
+    );
+  }
+
   async markSent(id: string) {
     return await prisma.job.update({
       where: { id },

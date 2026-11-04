@@ -9,8 +9,10 @@ import { Actor } from "../repositories/AppointmentEventRepository";
 import { AppointmentRepository } from "../repositories/AppointmentRepository";
 import { AppointmentService } from "./AppointmentService";
 import { ProfessorRepository } from "../repositories/ProfessorRepository";
+import { AcademyReposistory } from "../repositories/AcademyRepository";
 
 const repository = new ClassSessionRepository();
+const academies = new AcademyReposistory();
 const appointmentRepository = new AppointmentRepository();
 const appointmentService = new AppointmentService();
 const professors = new ProfessorRepository();
@@ -33,7 +35,17 @@ export class ClassSessionService {
   }
 
   async list(academyId: string, from?: Date, to?: Date) {
-    return await repository.findAll(academyId, from, to);
+    const [sessions, settings] = await Promise.all([
+      repository.findAll(academyId, from, to),
+      academies.getSettings(academyId),
+    ]);
+    const deadline =
+      Date.now() + (settings?.cancelWindowHours ?? 4) * 3_600_000;
+    // o painel avisa ao agendar: passado o prazo, o aluno já não consegue cancelar
+    return sessions.map((s) => ({
+      ...s,
+      cancelClosed: s.startAt.getTime() <= deadline,
+    }));
   }
 
   async listByIds(ids: string[], academyId: string) {

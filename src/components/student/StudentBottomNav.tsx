@@ -17,7 +17,7 @@ export function StudentBottomNav() {
     pathName === href || pathName.startsWith(href + "/");
 
   return (
-    <nav className="mv-glass fixed inset-x-2 bottom-2 z-30 flex items-stretch rounded-[22px] pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav className="mv-liquid fixed inset-x-2 bottom-2 z-30 flex items-stretch rounded-[22px] pb-[env(safe-area-inset-bottom)] lg:hidden">
       {studentTabs.map((t) => {
         const active = isActive(t.href);
         return (

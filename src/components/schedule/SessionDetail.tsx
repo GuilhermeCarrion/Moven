@@ -13,7 +13,7 @@ import {
   ClassSession,
   AttendanceStatus,
 } from "@/types/models";
-import { Check, CheckCheck, Pencil, Plus, X } from "lucide-react";
+import { Check, CheckCheck, Pencil, Plus, TriangleAlert, X } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "../ui/button";
@@ -223,6 +223,13 @@ export function SessionDetail({ session }: { session: ClassSession }) {
 
       {/* Agendar aluno: some com a aula lotada ou já começada */}
       {!started && booked < session.capacity && (
+        <div className="space-y-2">
+        {session.cancelClosed && (
+          <p className="flex items-start gap-1.5 text-sm text-amber-700 dark:text-amber-300">
+            <TriangleAlert className="mt-0.5 h-4 w-4 flex-shrink-0" />
+            O prazo de cancelamento já passou: quem for agendado agora não consegue cancelar.
+          </p>
+        )}
         <div className="flex gap-2">
           <select
             aria-label="Agendar aluno"
@@ -248,6 +255,7 @@ export function SessionDetail({ session }: { session: ClassSession }) {
           >
             <Plus className="h-[18px] w-[18px]" />
           </Button>
+        </div>
         </div>
       )}
 

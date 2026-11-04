@@ -523,6 +523,12 @@ export default function AulasPage() {
                           </p>
                         )}
 
+                        {kind === "available" && !dl.open && !noCredit && (
+                          <p className="mt-3 text-xs font-medium text-amber-700 dark:text-amber-300">
+                            O prazo de cancelamento já passou: depois de agendar, não será possível cancelar.
+                          </p>
+                        )}
+
                         {/* Ações por estado */}
                         {kind === "available" && (
                           <button

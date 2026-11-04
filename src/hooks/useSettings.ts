@@ -6,6 +6,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 export interface Settings {
   cancelWindowHours: number;
   brandColor: string | null;
+  reminderHours: number;
+  planExpiryDays: number;
+  quietStart: string;
+  quietEnd: string;
   templates: {
     id: string;
     name: string;

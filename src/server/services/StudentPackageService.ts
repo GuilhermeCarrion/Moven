@@ -4,7 +4,9 @@ import { StudentPackageRepository } from "../repositories/StudentPackageReposito
 import { StudentRepository } from "../repositories/StudentRepository";
 import { AppError } from "@/lib/errors";
 import { JobType, StudentPackageStatus } from "@prisma/client";
-import { JobService } from "./JobService";
+import { JobService, planExpiryTarget } from "./JobService";
+import { AcademyReposistory } from "../repositories/AcademyRepository";
+import { dispatchAt } from "@/lib/schedule";
 import { RecurrenceService } from "./RecurrenceService";
 
 const repository = new StudentPackageRepository();
@@ -12,8 +14,7 @@ const planRepository = new PlanRepository();
 const studentRepository = new StudentRepository();
 const jobService = new JobService();
 const recurrenceService = new RecurrenceService();
-
-const PLAN_EXPIRY_WARN_DAYS = 3;
+const academies = new AcademyReposistory();
 
 export class StudentPackageService {
   // Atribui um plano a um aluno, DERIVANDO créditos e validade do plano.
@@ -54,9 +55,8 @@ export class StudentPackageService {
       expiresAt,
     });
 
-    const warnAt = new Date(
-      expiresAt.getTime() - PLAN_EXPIRY_WARN_DAYS * 86_400_000,
-    );
+    const settings = (await academies.getSettings(academyId))!;
+    const warnAt = planExpiryTarget(expiresAt, settings);
     if (!plan.isTrial && warnAt > new Date()) {
       try {
         await jobService.enqueue({
@@ -66,9 +66,8 @@ export class StudentPackageService {
           payload: {
             to: "55" + student.phone,
             studentName: student.name,
-            daysLeft: String(PLAN_EXPIRY_WARN_DAYS),
           },
-          scheduledFor: warnAt,
+          scheduledFor: dispatchAt(warnAt, settings),
         });
       } catch (e) {
         console.error("Falha ao infileirar aviso de vencimento: ", e);

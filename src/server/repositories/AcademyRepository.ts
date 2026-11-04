@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { SettingsData } from "@/schemas/schedule.schema";
 import { ActorType } from "@prisma/client";
 
 export class AcademyReposistory {
@@ -26,14 +27,18 @@ export class AcademyReposistory {
   async getSettings(id: string) {
     return await prisma.academy.findUnique({
       where: { id },
-      select: { cancelWindowHours: true, brandColor: true },
+      select: {
+        cancelWindowHours: true,
+        brandColor: true,
+        reminderHours: true,
+        planExpiryDays: true,
+        quietStart: true,
+        quietEnd: true,
+      },
     });
   }
 
-  async updateSettings(
-    id: string,
-    data: { cancelWindowHours?: number; brandColor?: string },
-  ) {
+  async updateSettings(id: string, data: SettingsData) {
     return await prisma.academy.update({ where: { id }, data });
   }
 }

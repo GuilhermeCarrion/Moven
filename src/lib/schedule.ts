@@ -4,6 +4,37 @@ const OFFSET = "-03:00";
 const OFFSET_MS = 3 * 3_600_000;
 export const HORIZON_DAYS = 30;
 export const ATTENDANCE_WINDOW_MIN = 30; // presença: de 30 min antes até 30 min depois da aula
+const DAY_MIN = 24 * 60;
+
+export type QuietHours = { quietStart: string; quietEnd: string };
+
+const toMin = (hhmm: string) => {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h * 60 + m;
+};
+const minOfDay = (d: Date) => {
+  const local = new Date(d.getTime() - OFFSET_MS);
+  return local.getUTCHours() * 60 + local.getUTCMinutes();
+};
+// O bloqueio pode virar a noite (22:00 a 07:00). Início igual ao fim = nada bloqueado
+const inQuiet = (d: Date, q: QuietHours) => {
+  const [m, s, e] = [minOfDay(d), toMin(q.quietStart), toMin(q.quietEnd)];
+  return s <= e ? m >= s && m < e : m >= s || m < e;
+};
+
+// Quando um disparo automático sai: no bloqueio, 1h antes de ele começar. Se isso já passou,
+// sai agora; se agora também é bloqueio (ex.: reserva gerada de madrugada), sai quando ele acabar.
+export function dispatchAt(target: Date, q: QuietHours, now = new Date()) {
+  let at = target;
+  if (inQuiet(at, q)) {
+    const sinceStart = (minOfDay(at) - toMin(q.quietStart) + DAY_MIN) % DAY_MIN;
+    at = new Date(at.getTime() - (sinceStart + 60) * 60_000);
+  }
+  if (at > now) return at;
+  if (!inQuiet(now, q)) return now;
+  const untilEnd = (toMin(q.quietEnd) - minOfDay(now) + DAY_MIN) % DAY_MIN;
+  return new Date(now.getTime() + untilEnd * 60_000);
+}
 
 // Índice igual ao weekday da grade (0 = domingo, como o getDay do JS)
 export const WEEKDAYS = [

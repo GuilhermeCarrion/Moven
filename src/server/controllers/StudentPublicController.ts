@@ -29,10 +29,11 @@ export class StudentPublicController {
         return res;
       }
       const body = await req.json();
-      const parsed = studentSchema.safeParse(body);
+      // Autocadastro: sem a data o aluno não consegue entrar no portal
+      const parsed = studentSchema.required({ birthDate: true }).safeParse(body);
       if (!parsed.success)
         throw new AppError(
-          "Dados inválidos" + parsed.error.issues[0].message,
+          "Dados inválidos: " + parsed.error.issues[0].message,
           400,
         );
       const result = await service.singup(academyId, parsed.data);

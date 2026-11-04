@@ -529,6 +529,68 @@ export default function ConfiguracoesPage() {
           </form>
         </DashCard>
 
+        {/* Disparos automáticos */}
+        <DashCard
+          title="Disparos automáticos"
+          subtitle="Quando saem o lembrete de aula e o aviso de vencimento do plano. As boas-vindas saem logo depois do cadastro."
+        >
+          <form
+            key={`${data.reminderHours}-${data.planExpiryDays}-${data.quietStart}-${data.quietEnd}`}
+            onSubmit={(e) =>
+              updateSettings.mutate(
+                read(e, ["reminderHours", "planExpiryDays"]),
+                feedback("Disparos salvos"),
+              )
+            }
+            className="space-y-4"
+          >
+            <div className="grid grid-cols-2 items-end gap-3">
+              <div>
+                <Label htmlFor="reminder-hours">Lembrete (horas antes)</Label>
+                <Input
+                  id="reminder-hours"
+                  name="reminderHours"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={72}
+                  defaultValue={data.reminderHours}
+                  required
+                />
+              </div>
+              <div>
+                <Label htmlFor="expiry-days">Vencimento (dias antes)</Label>
+                <Input
+                  id="expiry-days"
+                  name="planExpiryDays"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={30}
+                  defaultValue={data.planExpiryDays}
+                  required
+                />
+              </div>
+              <div>
+                <Label htmlFor="quiet-start">Sem disparos das</Label>
+                <Input id="quiet-start" name="quietStart" {...masked("time")} pattern={TIME_PATTERN} title="Hora como 22:00" defaultValue={data.quietStart} required />
+              </div>
+              <div>
+                <Label htmlFor="quiet-end">Até as</Label>
+                <Input id="quiet-end" name="quietEnd" {...masked("time")} pattern={TIME_PATTERN} title="Hora como 07:00" defaultValue={data.quietEnd} required />
+              </div>
+            </div>
+            <p className="text-xs text-[var(--mv-text-soft)]">
+              O que cairia nesse período sai 1 hora antes de ele começar. Para não bloquear nada, use o mesmo horário nos dois campos.
+            </p>
+            <div className="flex justify-end">
+              <Button type="submit" disabled={updateSettings.isPending}>
+                Salvar
+              </Button>
+            </div>
+          </form>
+        </DashCard>
+
         <BrandColorCard saved={data.brandColor} />
         </div>
       </div>

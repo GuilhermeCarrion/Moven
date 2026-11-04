@@ -80,6 +80,7 @@ export interface ClassSession {
   capacity: number;
   minCapacity: number;
   restricted?: boolean;
+  cancelClosed?: boolean; // já passou do prazo de cancelamento
   status: "OPEN" | "CANCELLED" | "COMPLETED";
   professor?: { name: string };
   _count?: { appointments: number };

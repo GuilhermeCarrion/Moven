@@ -1,9 +1,23 @@
+import { dispatchAt, QuietHours } from "@/lib/schedule";
 import { JobType, Prisma } from "@prisma/client";
 import { JobRespository } from "../repositories/JobRepository";
 
 const repository = new JobRespository();
 
 const RETRY_DELAY_MS = 60 * 60 * 1000; // 1h entre tentativas
+const HOUR_MS = 3_600_000;
+
+export type DispatchSettings = QuietHours & {
+  reminderHours: number;
+  planExpiryDays: number;
+};
+
+// Quando sai cada aviso, pela configuração da academia
+export const reminderAt = (classAt: Date, s: DispatchSettings, now = new Date()) =>
+  dispatchAt(new Date(classAt.getTime() - s.reminderHours * HOUR_MS), s, now);
+
+export const planExpiryTarget = (expiresAt: Date, s: DispatchSettings) =>
+  new Date(expiresAt.getTime() - s.planExpiryDays * 24 * HOUR_MS);
 
 export class JobService {
   // Enfileira sem duplicar o mesmo evento
@@ -22,6 +36,23 @@ export class JobService {
       if (existing) return existing; // Se já tem evento, não cria outro
     }
     return await repository.create(data);
+  }
+
+  // Mudou a configuração: recalcula a fila. Só grava o que mudou
+  async reschedule(academyId: string, s: DispatchSettings, now = new Date()) {
+    const jobs = await repository.listPendingDated(academyId);
+    const changes = jobs.flatMap((j) => {
+      if (!j.date) return [];
+      const scheduledFor =
+        j.type === JobType.PLAN_EXPIRY
+          ? dispatchAt(planExpiryTarget(j.date, s), s, now)
+          : reminderAt(j.date, s, now);
+      return +scheduledFor === +j.scheduledFor
+        ? []
+        : [{ id: j.id, scheduledFor }];
+    });
+    if (changes.length) await repository.setSchedule(changes);
+    return changes.length;
   }
 
   async claimDue(limit = 20) {

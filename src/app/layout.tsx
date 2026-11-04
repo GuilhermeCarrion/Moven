@@ -49,7 +49,9 @@ export default function RootLayout({
           disableTransitionOnChange
           storageKey="mv-theme"
           forcedTheme={
-            pathname.startsWith("/login") || themedRoutes.includes(pathname)
+            pathname.startsWith("/login") ||
+            pathname.startsWith("/cadastro") ||
+            themedRoutes.includes(pathname)
               ? undefined
               : "light"
           }

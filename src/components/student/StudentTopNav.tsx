@@ -18,7 +18,7 @@ export function StudentTopNav() {
     pathname === href || pathname.startsWith(href + "/");
 
   return (
-    <header className="mv-glass fixed inset-x-3 top-3 z-30 mx-auto hidden h-16 max-w-4xl items-center justify-between rounded-[22px] px-3 lg:flex">
+    <header className="mv-liquid fixed inset-x-3 top-3 z-30 mx-auto hidden h-16 max-w-4xl items-center justify-between rounded-[22px] px-3 lg:flex">
       {/* identidade da academia, igual ao topo da sidebar do painel */}
       <Link href="/aluno/aulas" className="flex min-w-0 items-center gap-3 rounded-xl p-1 pr-3">
         <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-[var(--mv-brand)] text-sm font-bold text-white shadow-[0_8px_18px_-10px_var(--mv-brand)]">

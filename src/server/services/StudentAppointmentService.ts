@@ -101,8 +101,14 @@ export class StudentAppointmentService {
   }
 
   async history(studentId: string, academyId: string) {
-    const events = await eventRepository.listByStudent(studentId, academyId);
-    const classIds = [...new Set(events.map((e) => e.classSessionId))];
+    const [events, appointments] = await Promise.all([
+      eventRepository.listByStudent(studentId, academyId),
+      // a reserva aparece mesmo sem evento gravado (ex.: criada antes de o evento voltar)
+      appointmentRepository.findAllByStudent(studentId, academyId),
+    ]);
+    const classIds = [
+      ...new Set([...events, ...appointments].map((e) => e.classSessionId)),
+    ];
     if (classIds.length === 0) return [];
 
     const [classes, active] = await Promise.all([
@@ -119,13 +125,14 @@ export class StudentAppointmentService {
       groups.set(e.classSessionId, arr);
     }
 
-    return [...groups.entries()].map(([classSessionId, evs]) => {
+    return classIds.map((classSessionId) => {
+      const evs = groups.get(classSessionId) ?? [];
       const cls = classMap.get(classSessionId);
       const act = activeMap.get(classSessionId) ?? null;
       return {
         classSessionId,
         className: cls?.name ?? "Aula",
-        startAt: cls?.startAt ?? evs[evs.length - 1].createdAt,
+        startAt: cls?.startAt ?? evs[evs.length - 1]?.createdAt,
         activeAppointment: act
           ? {
               id: act.id,

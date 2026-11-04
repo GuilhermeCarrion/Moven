@@ -1,3 +1,4 @@
+import { daysUntil } from "@/lib/schedule";
 import { prisma } from "@/lib/prisma";
 import { InboxService } from "@/server/services/InboxService";
 import { whatsapp } from "@/server/whatsapp";
@@ -63,7 +64,8 @@ export const handlers: Record<JobType, JobHandler> = {
           select: { status: true, studentId: true, expiresAt: true },
         })
       : null;
-    if (pkg?.status !== "ACTIVE") return "skipped";
+    if (pkg?.status !== "ACTIVE" || pkg.expiresAt <= new Date())
+      return "skipped";
 
     const renewed = await prisma.studentPackage.findFirst({
       where: {
@@ -75,18 +77,16 @@ export const handlers: Record<JobType, JobHandler> = {
     });
     if (renewed) return "skipped";
 
-    const p = job.payload as {
-      to: string;
-      studentName: string;
-      daysLeft: string;
-    };
+    const p = job.payload as { to: string; studentName: string };
+    // Contado no envio: o prazo muda em Configurações e o bloqueio pode adiantar a mensagem
+    const daysLeft = Math.max(1, daysUntil(pkg.expiresAt));
     const sent = await whatsapp.sendTemplate(p.to, "plan_expiry", [
       p.studentName,
-      p.daysLeft,
+      String(daysLeft),
     ]);
     await inbox.recordOutbound(job.academyId, sent, {
       type: "template",
-      text: `Aviso: plano vence em ${p.daysLeft} dias`,
+      text: `Aviso: plano vence em ${daysLeft} ${daysLeft === 1 ? "dia" : "dias"}`,
       studentId: pkg.studentId,
     });
   },

@@ -155,6 +155,8 @@
 ### 9 — Staging
 Cópia da produção para os testes finais e a apresentação (decidido em 02/11/2026).
 
+No ar em https://moven-staging.vercel.app. O webhook da conta atual da Meta aponta para ele.
+
 | Peça | Produção | Staging |
 |---|---|---|
 | Código | `main` | `develop` |
@@ -180,6 +182,27 @@ Cópia da produção para os testes finais e a apresentação (decidido em 02/11
 5. `whatsappPhoneNumberId` da academia no banco de produção.
 6. `prisma migrate deploy` na produção, merge na `main` e ligar o worker.
 
+**Ajustes da rodada de testes (03/11/2026):**
+- **Calendário e Próximas sem as reservas:** desde a recorrência, reservar não gravava o evento `BOOKED`, e o
+  portal monta essas telas pelos eventos. O evento voltou, e o histórico agora junta eventos e reservas, então
+  a reserva criada sem evento também aparece (só não tem a linha "Reservada" na linha do tempo).
+- **Pontos do calendário:** cheio = tem ou teve lugar na aula (Reservada, Confirmada, Já foi, Faltou); vazado =
+  não tem (Cancelada ou remarcada, Agenda fixa sem reserva). A regra e a legenda ficam em `lib/myClasses.ts`.
+- **Autocadastro:** usa o `StudentForm` do painel, com o nome e a cor da academia. A data de nascimento é
+  obrigatória só aqui (também na API), porque é com ela que o aluno entra no portal.
+- **Depois do cadastro:** o botão "Ver agenda da academia" entra no portal com o CPF e a data recém-digitados,
+  guardados só em memória. Se não der, abre o login.
+- **Disparos automáticos** (Configurações): lembrete de aula em horas antes (12) e vencimento do plano em dias
+  antes (3). Período sem disparos editável (22:00 às 07:00): o que cairia nele sai 1 hora antes de ele começar.
+  Se esse momento já passou, sai na hora; se agora também é período bloqueado, sai quando ele acabar. Mudar a
+  configuração recalcula a fila ainda não enviada. Boas-vindas sai logo depois do cadastro. Regra em `dispatchAt`
+  (`lib/schedule.ts`).
+- **Lembrete depois do prazo de cancelamento:** permitido (decidido em 03/11/2026). Quem agenda depois do prazo vê
+  o aviso de que o aluno não vai conseguir cancelar, no painel e no portal.
+- **Sidebar:** nuvens só abaixo do menu. **Barras:** `mv-liquid`, em CSS. O `expo-glass-effect` não foi instalado:
+  fora do iOS ele é um `<View>` sem efeito e exigiria `expo` e `react-native` no projeto web. Serve se um dia houver
+  app nativo.
+
 ## Pendentes de confirmação
 
 - **Agendamentos antigos** (criados antes da recorrência, quando o crédito saía na hora): hoje, se
@@ -203,3 +226,5 @@ Cópia da produção para os testes finais e a apresentação (decidido em 02/11
   configurar janela de 12h ou mais, o "Cancelar" pelo WhatsApp chega depois do prazo. Limitar a
   janela a 11h resolve.
 - Permissões configuráveis por papel.
+- Login do portal só pelo CPF: com o mesmo CPF em duas academias, entra na primeira encontrada. Só importa
+  quando houver mais de uma academia usando o sistema.

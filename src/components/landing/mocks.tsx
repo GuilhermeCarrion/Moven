@@ -162,7 +162,7 @@ export function DashboardMock() {
             <DashboardOverview {...dashboardProps} />
           </div>
           {/* barra de baixo do painel no celular (mesmas abas e classes do BottomNav) */}
-          <nav className="mv-glass absolute inset-x-2 bottom-6 flex rounded-[22px]">
+          <nav className="mv-liquid absolute inset-x-2 bottom-6 flex rounded-[22px]">
             {[...primary, { label: "Mais", icon: MoreHorizontal }].map((p, i) => (
               <span
                 key={p.label}

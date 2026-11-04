@@ -120,7 +120,7 @@ export default function LandingPage() {
         <div className="relative">
           {/* Header */}
           <header className="sticky top-0 z-50 px-4 pt-3">
-            <nav className="mv-glass mx-auto flex max-w-6xl items-center justify-between gap-3 rounded-2xl py-2 pl-3 pr-2">
+            <nav className="mv-liquid mx-auto flex max-w-6xl items-center justify-between gap-3 rounded-2xl py-2 pl-3 pr-2">
               <Link href="/" aria-label="Moven — início">
                 <MovenLogo />
               </Link>

@@ -9,7 +9,8 @@ import {
   JobType,
   AppointmentEventType,
 } from "@prisma/client";
-import { JobService } from "./JobService";
+import { JobService, reminderAt } from "./JobService";
+import { AcademyReposistory } from "../repositories/AcademyRepository";
 import {
   Actor,
   AppointmentEventRepository,
@@ -25,6 +26,7 @@ const packageRepository = new StudentPackageRepository();
 const eventRepository = new AppointmentEventRepository();
 const jobService = new JobService();
 const creditService = new CreditService();
+const academies = new AcademyReposistory();
 
 const SYSTEM: Actor = { type: "SYSTEM" };
 
@@ -111,10 +113,16 @@ export class AppointmentService {
       recurrenceId: opts.recurrenceId ?? null,
     });
 
+    await this.record(appointment.id, {
+      academyId,
+      classSessionId: data.classSessionId,
+      studentId: data.studentId,
+      type: AppointmentEventType.BOOKED,
+      actor,
+    });
+
     try {
-      const twelveHoursBefore = new Date(
-        session.startAt.getTime() - 12 * 60 * 60 * 1000,
-      );
+      const settings = (await academies.getSettings(academyId))!;
       await jobService.enqueue({
         academyId,
         type: JobType.PRESENCE_CONFIRMATION,
@@ -124,7 +132,7 @@ export class AppointmentService {
           studentName: student.name,
           time: formatClassTime(session.startAt),
         },
-        scheduledFor: twelveHoursBefore,
+        scheduledFor: reminderAt(session.startAt, settings),
       });
     } catch (e) {
       console.error("Falha ao enfileirar confirmação:", e);

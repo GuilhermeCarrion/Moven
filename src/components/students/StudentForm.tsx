@@ -29,20 +29,34 @@ const formSchema = z.object({
     .max(107, "Peso máximo de 107 kg"),
 });
 
+// Autocadastro: é com a data que o aluno entra no portal
+const selfSignupSchema = formSchema.extend({
+  birthDate: birthDateField.refine(
+    Boolean,
+    "Informe a data: você vai usar para entrar no portal",
+  ),
+});
+
 interface StudentFormProps {
   student?: Student;
   onSubmit: (data: Record<string, unknown>) => void;
   // os botões ficam no rodapé do Modal e enviam este form via atributo `form={formId}`
   formId?: string;
+  requireBirthDate?: boolean;
 }
 
-export function StudentForm({ student, onSubmit, formId = "student-form" }: StudentFormProps) {
+export function StudentForm({
+  student,
+  onSubmit,
+  formId = "student-form",
+  requireBirthDate = false,
+}: StudentFormProps) {
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm<z.input<typeof formSchema>, unknown, z.output<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(requireBirthDate ? selfSignupSchema : formSchema),
     defaultValues: student
       ? {
           name: student.name,

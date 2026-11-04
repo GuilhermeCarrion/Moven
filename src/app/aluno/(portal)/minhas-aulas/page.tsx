@@ -5,15 +5,17 @@ import { toast } from "sonner";
 import { CalendarDays, CheckCheck, ChevronDown, Clock } from "lucide-react";
 import Link from "next/link";
 import {
+  MyCalendar,
+  sameDay,
+  useMyClasses,
+} from "@/components/student/MyCalendar";
+import {
   AMBER,
   futureHeadline,
   Headline,
   historyHeadline,
   HOLLOW,
-  MyCalendar,
-  sameDay,
-  useMyClasses,
-} from "@/components/student/MyCalendar";
+} from "@/lib/myClasses";
 import { ClassHistory, HistoryEvent } from "@/hooks/useStudentHistory";
 import { useAppointmentAction } from "@/hooks/useStudentClasses";
 import { useConfirmAction } from "@/components/ui/confirm-dialog";
@@ -237,12 +239,7 @@ export default function MinhasAulasPage() {
     );
 
   const dayGroups = groups.filter((g) => sameDay(new Date(g.startAt), day));
-  // a data cancelada já aparece como linha "Cancelada"; aqui só o que não tem registro nenhum
-  const dayGaps = gaps.filter(
-    (o) =>
-      sameDay(o.startAt, day) &&
-      !dayGroups.some((g) => +new Date(g.startAt) === +o.startAt),
-  );
+  const dayGaps = gaps.filter((o) => sameDay(o.startAt, day));
 
   const row = (g: ClassHistory) => {
     if (!isUpcoming(g))
@@ -408,7 +405,7 @@ export default function MinhasAulasPage() {
                   className={`inline-flex flex-shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${AMBER.chip}`}
                 >
                   <span className={`h-1.5 w-1.5 rounded-full ${HOLLOW}`} />
-                  Sem reserva
+                  {credits?.free === 0 ? "Sem crédito" : "Sem reserva"}
                 </span>
                 <span aria-hidden className="w-5 flex-shrink-0" />
               </li>

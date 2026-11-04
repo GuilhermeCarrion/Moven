@@ -1,62 +1,65 @@
 "use client";
 
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Check, Copy, MessageCircle } from "lucide-react";
-import { apiPublic } from "@/lib/axios";
-import { studentSchema } from "@/schemas/students.schema";
-import { birthDateField, cpfField, phoneField } from "@/schemas/fields";
+import { CalendarDays, Check, Copy, Loader2, MessageCircle } from "lucide-react";
+import { CloudField } from "@/components/landing/CloudField";
+import { MovenLogo } from "@/components/layout/MovenLogo";
+import { StudentForm } from "@/components/students/StudentForm";
+import { Button } from "@/components/ui/button";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { apiError } from "@/lib/apiError";
-import { limitNumber, masked } from "@/lib/format";
-import { z } from "zod";
+import { apiPublic } from "@/lib/axios";
+import { DEFAULT_BRAND } from "@/lib/brand";
 
-const CANVAS_BG =
-  "linear-gradient(160deg, oklch(0.95 0.015 255), oklch(0.97 0.01 300) 45%, oklch(0.96 0.012 258))";
 const WHATS_TEXT =
   "Terminei meu cadastro! Vamos marcar minha aula experimental?";
+const FORM_ID = "cadastro";
 
-const fieldWrap =
-  "flex items-center gap-2 rounded-xl border border-white/70 bg-white/50 px-3.5 py-3 transition-colors focus-within:border-[var(--primary)] focus-within:ring-2 focus-within:ring-[var(--primary)]/25";
-const fieldInput =
-  "w-full min-w-0 bg-transparent text-sm text-slate-800 outline-none placeholder:text-slate-400";
+type Academy = { name: string; brandColor: string | null };
+type Credentials = { cpf: string; birthDate: string };
 
-// A tela mostra máscara; a API recebe só dígitos e a data como AAAA-MM-DD
-const formSchema = studentSchema.extend({
-  phone: phoneField,
-  cpf: cpfField,
-  birthDate: birthDateField,
-});
-type FormOutput = z.output<typeof formSchema>;
-
+// O cadastro é para uma academia: o nome e a cor dela vêm na frente. No celular o painel é
+// baixo, para o formulário aparecer logo (mesmo desenho do login do portal).
 export default function CadastroPage() {
   const { academyId } = useParams<{ academyId: string }>();
-  const [academyName, setAcademyName] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
+  const router = useRouter();
+  const [academy, setAcademy] = useState<Academy | null>();
+  // Só em memória: o botão do portal entra com o que a pessoa acabou de digitar
+  const [credentials, setCredentials] = useState<Credentials | null>(null);
+  const [sending, setSending] = useState(false);
+  const [opening, setOpening] = useState(false);
 
   useEffect(() => {
     apiPublic
-      .get(`/public/academies/${academyId}`)
-      .then((r) => setAcademyName(r.data.name))
-      .catch(() => setAcademyName(null));
+      .get<Academy>(`/public/academies/${academyId}`)
+      .then((r) => setAcademy(r.data))
+      .catch(() => setAcademy(null));
   }, [academyId]);
 
-  const {
-    register,
-    handleSubmit,
-    formState: { errors, isSubmitting },
-  } = useForm<z.input<typeof formSchema>, unknown, FormOutput>({
-    resolver: zodResolver(formSchema),
-  });
-
-  const onSubmit = async (data: FormOutput) => {
+  const submit = async (data: Record<string, unknown>) => {
+    setSending(true);
     try {
       await apiPublic.post(`/public/academies/${academyId}/students`, data);
-      setDone(true);
+      setCredentials({
+        cpf: data.cpf as string,
+        birthDate: data.birthDate as string,
+      });
     } catch (e) {
       toast.error(apiError(e));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const openPortal = async () => {
+    setOpening(true);
+    try {
+      await apiPublic.post("/student/login", credentials);
+      router.push("/aluno/aulas");
+    } catch {
+      router.push("/aluno/login"); // não entrou sozinho: entra digitando
     }
   };
 
@@ -65,182 +68,144 @@ export default function CadastroPage() {
     toast.success("Texto copiado!");
   };
 
+  // espera a cor para não piscar o azul antes da cor da academia
+  if (academy === undefined) return <div className="mv-app min-h-svh" />;
+
+  if (academy === null)
+    return (
+      <div className="mv-app flex min-h-svh flex-col items-center justify-center gap-6 px-6 text-center">
+        <MovenLogo />
+        <div>
+          <h1 className="text-2xl font-bold text-[var(--mv-text)]">
+            Link de cadastro inválido
+          </h1>
+          <p className="mt-2 text-[var(--mv-text-soft)]">
+            Não encontramos esta academia. Peça o link certo na recepção.
+          </p>
+        </div>
+      </div>
+    );
+
   return (
     <div
-      className="relative flex min-h-screen items-center justify-center overflow-hidden p-6"
-      style={{ background: CANVAS_BG }}
+      className="mv-app min-h-svh lg:grid lg:grid-cols-2"
+      style={
+        {
+          "--mv-brand": academy.brandColor ?? DEFAULT_BRAND,
+        } as React.CSSProperties
+      }
     >
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          backgroundImage:
-            "radial-gradient(rgba(100,130,160,0.25) 1px, transparent 1.5px)",
-          backgroundSize: "22px 22px",
-          opacity: 0.5,
-        }}
-      />
-      <div
-        className="pointer-events-none absolute h-[520px] w-[520px] rounded-full"
-        style={{
-          top: -180,
-          right: -140,
-          background:
-            "radial-gradient(circle, var(--brand-cyan), transparent 70%)",
-          opacity: 0.22,
-          filter: "blur(50px)",
-        }}
-      />
-
-      <div className="relative z-10 w-full max-w-[480px]">
+      <aside className="relative m-2 flex flex-col overflow-hidden rounded-[24px] border border-[var(--mv-line)] bg-[var(--mv-panel)] sm:m-3 lg:sticky lg:top-3 lg:h-[calc(100svh-24px)] lg:rounded-[32px]">
+        {/* sem o M: o texto fica por cima das nuvens, e aqui o destaque é a academia */}
         <div
-          className="rounded-3xl border border-white/50 bg-white/40 p-8 backdrop-blur-2xl backdrop-saturate-150"
-          style={{
-            boxShadow:
-              "0 30px 70px -25px rgba(8,90,120,0.35), inset 0 1px 0 rgba(255,255,255,0.6)",
-          }}
+          className="absolute inset-0"
+          style={{ "--mv-ambient-alpha": 0.55 } as React.CSSProperties}
         >
-          {done ? (
-            // ── Tela de sucesso (handoff pro WhatsApp) ──
-            <div className="text-center">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100">
-                <Check className="h-7 w-7 text-emerald-600" />
+          <CloudField ambient spotlight={false} />
+        </div>
+
+        <div className="relative flex items-center justify-between p-4 sm:p-6 lg:p-8">
+          <MovenLogo />
+          <ThemeToggle />
+        </div>
+
+        <div className="relative px-6 pb-7 text-center lg:mt-[12svh]">
+          <span className="mv-mono inline-flex items-center gap-2 rounded-full border border-[var(--mv-line)] bg-[var(--mv-bg)]/60 px-3 py-1 text-[11px] uppercase tracking-[0.18em] text-[var(--mv-text-soft)] backdrop-blur">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--mv-brand)]" />
+            Cadastro de aluno
+          </span>
+          <h1 className="mt-4 break-words text-4xl font-bold leading-[1.05] tracking-[-0.04em] text-[var(--mv-text)] sm:text-5xl lg:text-6xl">
+            {academy.name}
+          </h1>
+          <p className="mx-auto mt-3 max-w-sm text-[var(--mv-text-soft)]">
+            {credentials
+              ? "Você já faz parte desta academia."
+              : "Você está se cadastrando nesta academia."}
+          </p>
+        </div>
+      </aside>
+
+      <main className="flex justify-center px-5 pb-12 pt-6 sm:px-8 lg:items-center lg:py-12">
+        <div className="w-full max-w-[480px]">
+          {credentials ? (
+            <>
+              <div className="text-center">
+                <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                  <Check className="h-7 w-7" />
+                </span>
+                <h2 className="mt-4 text-3xl font-bold tracking-tight text-[var(--mv-text)]">
+                  Cadastro concluído!
+                </h2>
+                <p className="mt-2 text-[var(--mv-text-soft)]">
+                  Você já pode ver a agenda da academia no portal do aluno.
+                </p>
               </div>
-              <h2 className="text-2xl font-extrabold text-slate-800">
-                Cadastro concluído!
-              </h2>
-              <p className="mt-2 text-sm text-slate-500">
-                Agora é só voltar ao WhatsApp da academia para marcarmos sua{" "}
-                <b>aula experimental</b> com um profissional.
+
+              <Button
+                onClick={openPortal}
+                disabled={opening}
+                className="mt-6 h-12 w-full text-base"
+              >
+                {opening ? (
+                  <Loader2 className="h-[18px] w-[18px] animate-spin" />
+                ) : (
+                  <CalendarDays className="h-[18px] w-[18px]" />
+                )}
+                Ver agenda da academia
+              </Button>
+              <p className="mt-3 text-center text-sm text-[var(--mv-text-soft)]">
+                Para entrar depois, use seu CPF e sua data de nascimento.
               </p>
 
-              <div className="mt-6 rounded-2xl border border-white/60 bg-white/60 p-4 text-left">
-                <p className="text-sm text-slate-700">“{WHATS_TEXT}”</p>
-              </div>
+              <div className="my-8 h-px bg-[var(--mv-line)]" />
 
-              <button
+              <h3 className="font-semibold text-[var(--mv-text)]">
+                Marque sua aula experimental
+              </h3>
+              <p className="mt-1 text-sm text-[var(--mv-text-soft)]">
+                Volte ao WhatsApp da academia para combinar com um profissional.
+              </p>
+              <p className="mt-4 rounded-2xl border border-[var(--mv-line)] bg-[var(--mv-surface)] p-4 text-[var(--mv-text)]">
+                “{WHATS_TEXT}”
+              </p>
+              <Button
+                variant="secondary"
                 onClick={copy}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--primary-focus)]"
+                className="mt-3 w-full"
               >
                 <Copy className="h-4 w-4" /> Copiar mensagem
-              </button>
-              <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-slate-400">
-                <MessageCircle className="h-3.5 w-3.5" /> Cole no WhatsApp da
+              </Button>
+              <p className="mt-3 flex items-center justify-center gap-1.5 text-sm text-[var(--mv-text-soft)]">
+                <MessageCircle className="h-4 w-4" /> Cole no WhatsApp da
                 academia
               </p>
-            </div>
+            </>
           ) : (
-            // ── Formulário ──
             <>
-              <div className="mb-6 h-1 w-10 rounded-full bg-[var(--primary)]" />
-              <h2 className="text-2xl font-extrabold text-slate-800">
+              <h2 className="text-3xl font-bold tracking-tight text-[var(--mv-text)]">
                 Fazer meu cadastro
               </h2>
-              <p className="mt-1.5 mb-6 text-sm text-slate-500">
-                {academyName
-                  ? academyName
-                  : "Preencha seus dados para começar."}
+              <p className="mb-7 mt-2 text-[var(--mv-text-soft)]">
+                Preencha seus dados para começar.
               </p>
 
-              <form
-                onSubmit={handleSubmit(onSubmit)}
-                className="space-y-4"
-                noValidate
+              <StudentForm formId={FORM_ID} requireBirthDate onSubmit={submit} />
+
+              <Button
+                type="submit"
+                form={FORM_ID}
+                disabled={sending}
+                className="mt-7 h-12 w-full text-base"
               >
-                <Field label="Nome completo" error={errors.name?.message}>
-                  <input className={fieldInput} {...register("name")} />
-                </Field>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Celular (DDD)" error={errors.phone?.message}>
-                    <input
-                      className={fieldInput}
-                      {...masked("phone")}
-                      {...register("phone")}
-                    />
-                  </Field>
-                  <Field label="CPF" error={errors.cpf?.message}>
-                    <input
-                      className={fieldInput}
-                      {...masked("cpf")}
-                      {...register("cpf")}
-                    />
-                  </Field>
-                </div>
-
-                <Field
-                  label="Data de nascimento"
-                  error={errors.birthDate?.message}
-                >
-                  <input
-                    className={fieldInput}
-                    {...masked("date")}
-                    {...register("birthDate")}
-                  />
-                </Field>
-
-                <Field label="E-mail (opcional)" error={errors.email?.message}>
-                  <input
-                    type="email"
-                    placeholder="seu@email.com"
-                    className={fieldInput}
-                    {...register("email")}
-                  />
-                </Field>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Peso (kg)" error={errors.weightKg?.message}>
-                    <input
-                      type="number"
-                      inputMode="decimal"
-                      step="0.1"
-                      className={fieldInput}
-                      onInput={limitNumber(3, 1)}
-                      {...register("weightKg", { valueAsNumber: true })}
-                    />
-                  </Field>
-                  <Field label="Altura (cm)" error={errors.heightCm?.message}>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      className={fieldInput}
-                      onInput={limitNumber(3)}
-                      {...register("heightCm", { valueAsNumber: true })}
-                    />
-                  </Field>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full rounded-xl bg-[var(--primary)] py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--primary-focus)] disabled:opacity-60"
-                >
-                  {isSubmitting ? "Enviando..." : "Enviar cadastro"}
-                </button>
-              </form>
+                {sending && (
+                  <Loader2 className="h-[18px] w-[18px] animate-spin" />
+                )}
+                {sending ? "Enviando..." : "Enviar cadastro"}
+              </Button>
             </>
           )}
         </div>
-      </div>
-    </div>
-  );
-}
-
-function Field({
-  label,
-  error,
-  children,
-}: {
-  label: string;
-  error?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div>
-      <label className="mb-1.5 block text-sm font-medium text-slate-600">
-        {label}
-      </label>
-      <div className={fieldWrap}>{children}</div>
-      {error && <p className="mt-1 text-xs text-red-500">{error}</p>}
+      </main>
     </div>
   );
 }

@@ -58,9 +58,13 @@ Navegação (sidebar, topbar, bottom nav), modais e cards de atalho. Dados ficam
 
 - **Fundo do painel**: `.mv-canvas` (degradê diagonal suave da marca → ciano). Nada de animação no fundo
   (testado e descartado: ficou carregado) e nada de manchas redondas.
-- **Diferencial na sidebar**: `CloudField ambient` na sidebar inteira, com máscara em degradê (forte na
-  base, transparente no topo), sem o M e sem caixa; intensidade via `--mv-ambient-alpha` (0.55 na sidebar). O cartão do usuário (vidro forte, avatar na cor da
-  marca, "Meu perfil" e "Sair") fica em destaque sobre a base das nuvens. É o único ponto animado do painel.
+- **Diferencial na sidebar**: `CloudField ambient` só na sobra abaixo do menu, nunca atrás dos itens (apagava o
+  texto), com máscara em degradê (forte na base, transparente no topo), sem o M e sem caixa; intensidade via
+  `--mv-ambient-alpha` (0.55 na sidebar). O cartão do usuário (avatar na cor da marca, "Meu perfil" e "Sair") fica
+  logo abaixo das nuvens. É o único ponto animado do painel.
+- **Barras de navegação** (`mv-liquid`): navbar da landing, barras de baixo do celular e barra de cima do portal.
+  É o vidro `mv-glass` com mais desfoque, reflexo diagonal e borda que pega luz. Só CSS, porque o
+  `expo-glass-effect` é nativo do iOS e na web vira uma `div` comum.
 
 ## 5.1 Cabeçalho das telas (`src/components/layout/PageHeader.tsx`)
 

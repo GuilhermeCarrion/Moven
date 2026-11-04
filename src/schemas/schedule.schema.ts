@@ -12,8 +12,14 @@ export const settingsSchema = z
       .string()
       .regex(/^#[0-9a-fA-F]{6}$/, "Cor inválida")
       .toLowerCase(),
+    reminderHours: z.number().int().min(1).max(72),
+    planExpiryDays: z.number().int().min(1).max(30),
+    quietStart: time,
+    quietEnd: time,
   })
   .partial();
+
+export type SettingsData = z.infer<typeof settingsSchema>;
 
 export const templateSchema = z
   .object({
