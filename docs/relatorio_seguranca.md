@@ -17,7 +17,7 @@ O essencial da arquitetura está certo (access curto + refresh hasheado com rota
 
 ## Quebras de segurança (corrigir primeiro)
 
-### [CRÍTICA-01] Rate limit do login nunca bloqueia — brute-force livre
+### [CRÍTICA-01] Rate limit do login nunca bloqueia — brute-force livre (corrigida em 04/11/2026; continua em memória, por instância)
 - **Onde:** `src/lib/rateLimit.ts:30-34` + `src/server/controllers/AuthController.ts:19-28`
 - **Falha:** quando `bucket.count > limit`, retorna `{ allowed: true, ... }`. O correto seria `allowed: false`. O `if (!rl.allowed)` no controller nunca dispara.
 - **Impacto:** as 10 req/min por IP não existem. Restou só o lockout por conta (5 tentativas/15min), que é burlável pulverizando e-mails e não protege contra credential stuffing distribuído.

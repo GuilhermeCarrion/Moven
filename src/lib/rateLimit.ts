@@ -29,7 +29,7 @@ export function rateLimit(
   bucket.count += 1;
   if (bucket.count > limit) {
     return {
-      allowed: true,
+      allowed: false,
       retryAfterSec: Math.ceil((bucket.resetAt - now) / 1000),
     };
   }
