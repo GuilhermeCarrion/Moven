@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { dispatchAt, upcomingOccurrences } from "./schedule";
+import { dispatchAt, reminderAt, reminderCutoffMin, upcomingOccurrences } from "./schedule";
 
 const now = new Date("2026-10-19T15:00:00Z"); // segunda 19/10, 12:00 em SP
 const terca7 = { weekday: 2, time: "07:00" };
@@ -41,5 +41,11 @@ assert.equal(iso(dispatchAt(sp("2026-11-10T13:00"), almoco, antes)), iso(sp("202
 assert.equal(iso(dispatchAt(sp("2026-11-10T15:00"), almoco, antes)), iso(sp("2026-11-10T15:00")));
 const semBloqueio = { quietStart: "00:00", quietEnd: "00:00" };
 assert.equal(iso(dispatchAt(sp("2026-11-10T03:00"), semBloqueio, antes)), iso(sp("2026-11-10T03:00")));
+
+// Lembrete 2h antes: aula das 19:00 sai às 17:00; a das 08:00 cairia às 06:00 e vai para a véspera
+const s2 = { ...q, reminderHours: 2 };
+assert.equal(iso(reminderAt(sp("2026-11-10T19:00"), s2, antes)), iso(sp("2026-11-10T17:00")));
+assert.equal(iso(reminderAt(sp("2026-11-10T08:00"), s2, antes)), iso(sp("2026-11-09T21:00")));
+assert.deepEqual([1, 2, 12].map(reminderCutoffMin), [30, 60, 60]);
 
 console.log("schedule: ok");

@@ -195,6 +195,8 @@ No ar em https://moven-staging.vercel.app. O webhook da conta atual da Meta apon
 - **Cancelar depois do prazo** debita na hora, pelo WhatsApp e pelo painel, e o WhatsApp avisa. Tirar um horário da
   agenda fixa não cancela mais a reserva que já passou do prazo.
 - **Aviso no Início:** mensagem que devia ter saído há mais de 45 min = worker parado.
+- **Configurações, Disparos automáticos:** "Como vai funcionar" mostra exemplos que acompanham o que se digita
+  (`DispatchCard`). Usa `reminderAt` e `reminderCutoffMin` (`lib/schedule.ts`), as mesmas funções do envio.
 - **Teste:** `src/worker/worker.check.ts`, só em banco local (instruções no arquivo).
 
 **Ajustes da rodada de testes (03/11/2026):**

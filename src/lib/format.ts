@@ -42,6 +42,8 @@ export const maskTime = (v: string) =>
     .replace(/(\d{2})(\d)/, "$1:$2");
 
 export const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+export const TIME_PATTERN = TIME_RE.source; // a mesma regra no aviso do navegador
+export const TIME_HINT = "Digite hora e minuto, no formato 00:00";
 
 // Reaplica a máscara deixando o cursor depois do mesmo dígito (senão ele pula pro fim ao corrigir no meio)
 function applyMask(input: HTMLInputElement, mask: (v: string) => string) {

@@ -9,7 +9,7 @@ import {
   JobType,
   AppointmentEventType,
 } from "@prisma/client";
-import { JobService, reminderAt } from "./JobService";
+import { JobService } from "./JobService";
 import { AcademyReposistory } from "../repositories/AcademyRepository";
 import {
   Actor,
@@ -17,7 +17,11 @@ import {
 } from "../repositories/AppointmentEventRepository";
 import { CreditService } from "./CreditService";
 import { CancelReason } from "@prisma/client";
-import { ATTENDANCE_WINDOW_MIN, formatClassTime } from "@/lib/schedule";
+import {
+  ATTENDANCE_WINDOW_MIN,
+  formatClassTime,
+  reminderAt,
+} from "@/lib/schedule";
 
 const appointmentRepository = new AppointmentRepository();
 const sessionRepository = new ClassSessionRepository();

@@ -1,4 +1,4 @@
-import { daysUntil } from "@/lib/schedule";
+import { daysUntil, reminderCutoffMin } from "@/lib/schedule";
 import { prisma } from "@/lib/prisma";
 import { InboxService } from "@/server/services/InboxService";
 import { whatsapp } from "@/server/whatsapp";
@@ -8,10 +8,6 @@ const inbox = new InboxService();
 
 const HOUR_MS = 3_600_000;
 const WELCOME_MAX_AGE_MS = 3 * HOUR_MS; // cabe as 3 tentativas, que são de hora em hora
-
-// Lembrete em cima da hora não ajuda: corta faltando 1h, ou metade da antecedência se ela for menor que 2h
-const reminderCutoffMs = (reminderHours: number) =>
-  Math.min(HOUR_MS, (reminderHours * HOUR_MS) / 2);
 
 // "skipped": não havia o que enviar (ex.: reserva cancelada) ou já passou da hora. Não pode aparecer como enviado
 type JobHandler = (
@@ -37,7 +33,7 @@ export const handlers: Record<JobType, JobHandler> = {
     if (
       appt?.status !== "BOOKED" ||
       appt.classSession.startAt.getTime() - Date.now() <
-        reminderCutoffMs(job.academy.reminderHours)
+        reminderCutoffMin(job.academy.reminderHours) * 60_000
     )
       return "skipped";
 

@@ -1,4 +1,4 @@
-import { dispatchAt, QuietHours } from "@/lib/schedule";
+import { dispatchAt, reminderAt, ReminderSettings } from "@/lib/schedule";
 import { JobType, Prisma } from "@prisma/client";
 import { JobRespository } from "../repositories/JobRepository";
 
@@ -8,14 +8,7 @@ const RETRY_DELAY_MS = 60 * 60 * 1000; // 1h entre tentativas
 const STUCK_MS = 10 * 60 * 1000; // em PROCESSING há mais que isso: o worker caiu no meio
 const HOUR_MS = 3_600_000;
 
-export type DispatchSettings = QuietHours & {
-  reminderHours: number;
-  planExpiryDays: number;
-};
-
-// Quando sai cada aviso, pela configuração da academia
-export const reminderAt = (classAt: Date, s: DispatchSettings, now = new Date()) =>
-  dispatchAt(new Date(classAt.getTime() - s.reminderHours * HOUR_MS), s, now);
+export type DispatchSettings = ReminderSettings & { planExpiryDays: number };
 
 export const planExpiryTarget = (expiresAt: Date, s: DispatchSettings) =>
   new Date(expiresAt.getTime() - s.planExpiryDays * 24 * HOUR_MS);

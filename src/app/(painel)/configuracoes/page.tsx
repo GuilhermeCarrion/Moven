@@ -2,6 +2,7 @@
 
 import { DashCard } from "@/components/dashboard/DashCard";
 import { BrandColorCard } from "@/components/settings/BrandColorCard";
+import { DispatchCard } from "@/components/settings/DispatchCard";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { RestrictedChip, RestrictedField } from "@/components/schedule/ClassSessionForm";
 import { Button } from "@/components/ui/button";
@@ -23,7 +24,7 @@ import {
   useUpdateTemplate,
 } from "@/hooks/useSettings";
 import { apiError } from "@/lib/apiError";
-import { masked } from "@/lib/format";
+import { masked, TIME_HINT, TIME_PATTERN } from "@/lib/format";
 import { WEEKDAYS } from "@/lib/schedule";
 import { ChevronDown, Clock, Pencil, Plus, Power, Users } from "lucide-react";
 import { FormEvent, useState } from "react";
@@ -38,7 +39,6 @@ const TABS = [
 ] as const;
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // exibe começando pela segunda
 const TEMPLATE_NUMBERS = ["durationMin", "minCapacity", "capacity"];
-const TIME_PATTERN = "([01]\\d|2[0-3]):[0-5]\\d"; // o mesmo TIME_RE do schema, para o aviso do navegador
 
 const legend =
   "mv-mono mb-3 flex w-full items-center gap-3 text-[10px] uppercase tracking-[0.18em] text-[var(--mv-text-soft)] after:h-px after:flex-1 after:bg-[var(--mv-line)]";
@@ -286,7 +286,7 @@ export default function ConfiguracoesPage() {
       <div className="grid items-end gap-3 sm:grid-cols-[9rem_minmax(0,1fr)_minmax(0,1fr)]">
         <div>
           <Label htmlFor={`${prefix}-time`}>Horário</Label>
-          <Input id={`${prefix}-time`} name="time" {...masked("time")} pattern={TIME_PATTERN} title="Hora como 08:00" required />
+          <Input id={`${prefix}-time`} name="time" {...masked("time")} pattern={TIME_PATTERN} title={TIME_HINT} required />
         </div>
         {refSelects(prefix)}
       </div>
@@ -539,7 +539,7 @@ export default function ConfiguracoesPage() {
 
       {/* Celular: prazo, disparos e cor, nessa ordem. Desktop: disparos ocupa a coluna da direita */}
       <div className={panel("academia")}>
-        <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-2">
+        <div className="grid items-start gap-4 sm:gap-5 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
           {/* Prazo de cancelamento */}
           <DashCard
             title="Prazo de cancelamento"
@@ -570,68 +570,13 @@ export default function ConfiguracoesPage() {
             </form>
           </DashCard>
 
-          {/* Disparos automáticos */}
-          <DashCard
+          <DispatchCard
+            key={`${data.reminderHours}-${data.planExpiryDays}-${data.quietStart}-${data.quietEnd}`}
             className="lg:col-start-2 lg:row-span-2 lg:row-start-1"
-            title="Disparos automáticos"
-            subtitle="Quando saem o lembrete de aula e o aviso de vencimento do plano. As boas-vindas saem logo depois do cadastro."
-          >
-            <form
-              key={`${data.reminderHours}-${data.planExpiryDays}-${data.quietStart}-${data.quietEnd}`}
-              onSubmit={(e) =>
-                updateSettings.mutate(
-                  read(e, ["reminderHours", "planExpiryDays"]),
-                  feedback("Disparos salvos"),
-                )
-              }
-              className="space-y-4"
-            >
-              <div className="grid grid-cols-2 items-end gap-3">
-                <div>
-                  <Label htmlFor="reminder-hours">Lembrete (horas antes)</Label>
-                  <Input
-                    id="reminder-hours"
-                    name="reminderHours"
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={72}
-                    defaultValue={data.reminderHours}
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="expiry-days">Vencimento (dias antes)</Label>
-                  <Input
-                    id="expiry-days"
-                    name="planExpiryDays"
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={30}
-                    defaultValue={data.planExpiryDays}
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="quiet-start">Sem disparos das</Label>
-                  <Input id="quiet-start" name="quietStart" {...masked("time")} pattern={TIME_PATTERN} title="Hora como 22:00" defaultValue={data.quietStart} required />
-                </div>
-                <div>
-                  <Label htmlFor="quiet-end">Até as</Label>
-                  <Input id="quiet-end" name="quietEnd" {...masked("time")} pattern={TIME_PATTERN} title="Hora como 07:00" defaultValue={data.quietEnd} required />
-                </div>
-              </div>
-              <p className="text-xs text-[var(--mv-text-soft)]">
-                O que cairia nesse período sai 1 hora antes de ele começar. Para não bloquear nada, use o mesmo horário nos dois campos.
-              </p>
-              <div className="flex justify-end">
-                <Button type="submit" disabled={updateSettings.isPending}>
-                  Salvar
-                </Button>
-              </div>
-            </form>
-          </DashCard>
+            saved={data}
+            pending={updateSettings.isPending}
+            onSave={(values) => updateSettings.mutate(values, feedback("Disparos salvos"))}
+          />
 
           <BrandColorCard saved={data.brandColor} />
         </div>
@@ -691,7 +636,7 @@ export default function ConfiguracoesPage() {
               </div>
               <div>
                 <Label htmlFor="edit-time">Horário</Label>
-                <Input id="edit-time" name="time" {...masked("time")} pattern={TIME_PATTERN} title="Hora como 08:00" defaultValue={editing.time} required />
+                <Input id="edit-time" name="time" {...masked("time")} pattern={TIME_PATTERN} title={TIME_HINT} defaultValue={editing.time} required />
               </div>
               {refSelects("edit", editing)}
             </div>

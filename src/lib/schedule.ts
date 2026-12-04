@@ -36,6 +36,16 @@ export function dispatchAt(target: Date, q: QuietHours, now = new Date()) {
   return new Date(now.getTime() + untilEnd * 60_000);
 }
 
+export type ReminderSettings = QuietHours & { reminderHours: number };
+
+// Quando sai o lembrete de uma aula, pela configuração da academia
+export const reminderAt = (classAt: Date, s: ReminderSettings, now = new Date()) =>
+  dispatchAt(new Date(classAt.getTime() - s.reminderHours * 3_600_000), s, now);
+
+// Lembrete em cima da hora não ajuda: corta faltando 1h, ou metade da antecedência se ela for menor que 2h
+export const reminderCutoffMin = (reminderHours: number) =>
+  Math.min(60, reminderHours * 30);
+
 // Índice igual ao weekday da grade (0 = domingo, como o getDay do JS)
 export const WEEKDAYS = [
   "Domingo",
