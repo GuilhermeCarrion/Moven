@@ -87,14 +87,20 @@ async function runAutomation(
     id: studentId,
     note: "via WhatsApp",
   };
+  let reply = "Presença confirmada! Até logo :D";
   if (intent === "confirm")
     await appointmentService.confirm(appt.id, academyId, actor);
-  else await appointmentService.cancel(appt.id, academyId, actor);
+  else {
+    const { creditUsed } = await appointmentService.cancel(
+      appt.id,
+      academyId,
+      actor,
+    );
+    reply = "Tudo bem, sua presença foi cancelada!";
+    if (creditUsed)
+      reply += " O prazo para cancelar já tinha passado, então o crédito desta aula foi usado.";
+  }
 
-  const reply =
-    intent === "confirm"
-      ? "Presença confirmada! Até logo :D"
-      : "Tudo bem, sua presença foi cancelada!";
   const sent = await whatsapp.sendText(msg.from, reply);
   await inbox.recordOutbound(academyId, sent, {
     type: "text",

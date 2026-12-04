@@ -26,21 +26,43 @@ export class JobRespository {
     });
   }
 
-  // Pega os jobs cuja hora "chegou" e trava como PROCESSING
+  // Pega os jobs cuja hora "chegou" e trava como PROCESSING.
+  // Devolve só o que ESTE worker travou: dois ligados (ex.: durante um deploy) não enviam em dobro
   async claimDue(limit: number) {
     const due = await prisma.job.findMany({
       where: { status: JobStatus.PENDING, scheduledFor: { lte: new Date() } },
       orderBy: { scheduledFor: "asc" },
       take: limit,
+      select: { id: true },
     });
     if (due.length === 0) return [];
 
-    await prisma.job.updateMany({
+    return await prisma.job.updateManyAndReturn({
       where: { id: { in: due.map((j) => j.id) }, status: JobStatus.PENDING },
       data: { status: JobStatus.PROCESSING },
+      include: {
+        academy: {
+          select: { quietStart: true, quietEnd: true, reminderHours: true },
+        },
+      },
     });
+  }
 
-    return due;
+  // Worker caiu no meio do envio: o que ficou travado desde antes de "before" volta para a fila
+  async releaseStuck(before: Date) {
+    const { count } = await prisma.job.updateMany({
+      where: { status: JobStatus.PROCESSING, updatedAt: { lt: before } },
+      data: { status: JobStatus.PENDING },
+    });
+    return count;
+  }
+
+  // Volta para a fila com outro horário, sem contar como tentativa
+  async postpone(id: string, scheduledFor: Date) {
+    return await prisma.job.update({
+      where: { id },
+      data: { status: JobStatus.PENDING, scheduledFor },
+    });
   }
 
   // Fila ainda não tentada da academia, com a data de referência de cada job
@@ -68,7 +90,9 @@ export class JobRespository {
         select: { id: true, expiresAt: true },
       }),
     ]);
-    const classAt = new Map(appointments.map((a) => [a.id, a.classSession.startAt]));
+    const classAt = new Map(
+      appointments.map((a) => [a.id, a.classSession.startAt]),
+    );
     const expiresAt = new Map(packages.map((p) => [p.id, p.expiresAt]));
 
     return jobs.map((j) => ({

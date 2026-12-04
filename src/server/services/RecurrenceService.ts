@@ -57,9 +57,8 @@ export class RecurrenceService {
     const recBySlot = new Map(recs.map((r) => [r.scheduleSlotId, r.id]));
 
     // Só aulas cujo prazo de cancelamento ainda não chegou: o aluno tem a chance de cacnelar sem custo
-    const settings = await academies.getSettings(academyId);
     const now = Date.now();
-    const from = new Date(now + (settings?.cancelWindowHours ?? 4) * 3_600_000);
+    const from = await this.firstCancellable(academyId);
     const candidates = await sessions.listBySlots(
       academyId,
       [...recBySlot.keys()],
@@ -128,9 +127,10 @@ export class RecurrenceService {
       await recurrences.activate(studentId, academyId, slotId, createdById);
     await recurrences.deactivate(turnOff.map((r) => r.id));
 
-    // Reservas futuras dos horários que saíram: canceladas sem custo (só as ainda não debitadas)
+    // Reservas dos horários que saíram: canceladas sem custo. Depois do prazo a reserva fica, e o crédito é dela
     for (const a of await appointments.listPendingByRecurrences(
       turnOff.map((r) => r.id),
+      await this.firstCancellable(academyId),
     ))
       await appointmentService.cancel(
         a.id,
@@ -140,6 +140,14 @@ export class RecurrenceService {
       );
 
     await this.generateForStudent(studentId, academyId);
+  }
+
+  // Aula que começa depois deste momento ainda está dentro do prazo de cancelamento
+  private async firstCancellable(academyId: string) {
+    const settings = await academies.getSettings(academyId);
+    return new Date(
+      Date.now() + (settings?.cancelWindowHours ?? 4) * 3_600_000,
+    );
   }
 
   // Uma academia: as aulas da grade e depois as reservas de quem tem agenda fixa

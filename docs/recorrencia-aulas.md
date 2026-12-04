@@ -15,7 +15,7 @@ existe sem **crédito que a cubra**.
 Grade + template ──► Gerador de aulas (30 dias) ──► aulas na agenda
 Recorrência do aluno ──► Gerador de reservas (só o que tem cobertura) ──► reservas
 Portal / painel ──► reserva avulsa (com aviso se deslocar outra)
-Worker (a cada minuto) ──► prazo chegou? debita  |  sem crédito? cancela
+Worker (a cada 15 min) ──► prazo chegou? debita  |  sem crédito? cancela
 ```
 
 ---
@@ -57,8 +57,9 @@ Ele **para onde a cobertura acaba**. Nunca cria reserva sem crédito.
 ## 4. Crédito
 
 1. **Reservar não debita.** O saldo só cai no prazo.
-2. **Débito no prazo** — o worker varre a cada minuto: reserva ativa, ainda não debitada, cujo prazo
+2. **Débito no prazo** — o worker varre a cada 15 min: reserva ativa, ainda não debitada, cujo prazo
    passou → debita 1 crédito de um pacote **válido na data da aula** (transação).
+   Quem cancela depois do prazo e antes da varredura é debitado no próprio cancelamento.
 3. **Rede de segurança:** se no prazo não houver crédito → a reserva é **cancelada** em vez de debitada.
    Ninguém faz aula sem pagar.
 4. **O aluno vê:** **Saldo** (créditos ainda não debitados) · **Reservadas** (reservas pendentes) ·

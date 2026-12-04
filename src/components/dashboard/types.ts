@@ -43,4 +43,5 @@ export type DashboardData = {
   packages: DashboardPackage[];
   dispatches: DashboardDispatch[];
   queuedDispatches?: number; // na fila para as próximas 24h
+  lateDispatches?: number; // já deviam ter saído há mais de 45 min: o worker pode ter parado
 };

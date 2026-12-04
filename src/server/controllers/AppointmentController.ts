@@ -53,14 +53,19 @@ export class AppointmentController {
       if (action === "confirm") {
         result = await service.confirm(id, academyId, actor);
       } else if (action === "cancel") {
-        result = await service.cancel(id, academyId, actor);
+        result = await service.cancel(id, academyId, actor, CancelReason.STAFF);
       } else {
         if (!targetClassSessionId)
           throw new AppError(
             "targetClassSessionId é obrigatório para remarcar",
             400,
           );
-        result = await service.cancel(id, academyId, actor, CancelReason.STAFF);
+        result = await service.reschedule(
+          id,
+          targetClassSessionId,
+          academyId,
+          actor,
+        );
       }
 
       return NextResponse.json(result, { status: 200 });

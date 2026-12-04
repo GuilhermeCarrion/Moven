@@ -17,6 +17,8 @@ const repository = new DashboardRepository();
 
 const DAY_MS = 86_400_000;
 const LAST_DISPATCHES = 8;
+// Três rodadas do worker sem sair = worker parado. Envio que falhou não conta: ele ganha outro horário
+const LATE_DISPATCH_MS = 45 * 60_000;
 
 export class DashboardService {
   // financial = false (professor): faturamento e pacotes nem saem do banco
@@ -30,7 +32,7 @@ export class DashboardService {
     const from = monthStart(month);
     const to = monthStart(shiftMonth(month, 1));
 
-    const [classes, total, newThisMonth, dispatches, queued, sales, packages] =
+    const [classes, total, newThisMonth, dispatches, queued, late, sales, packages] =
       await Promise.all([
         repository.classesBetween(academyId, today.from, today.to),
         repository.countActiveStudents(academyId),
@@ -38,6 +40,7 @@ export class DashboardService {
         repository.dispatches(academyId, from, to, LAST_DISPATCHES),
         // fila das próximas 24h: mais longe são lembretes de aulas futuras, ainda sem hora de sair
         repository.countQueued(academyId, new Date(now.getTime() + DAY_MS)),
+        repository.countQueued(academyId, new Date(now.getTime() - LATE_DISPATCH_MS)),
         financial
           ? repository.sales(academyId, monthStart(shiftMonth(month, -5)), to)
           : [],
@@ -82,6 +85,7 @@ export class DashboardService {
         }),
       ),
       queuedDispatches: queued,
+      lateDispatches: late,
     };
   }
 }

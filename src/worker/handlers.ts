@@ -6,10 +6,19 @@ import { Job, JobType } from "@prisma/client";
 
 const inbox = new InboxService();
 
-// "skipped": não havia o que enviar (ex.: reserva cancelada). Não pode aparecer como enviado
-type JobHandler = (job: Job) => Promise<void | "skipped">;
+const HOUR_MS = 3_600_000;
+const WELCOME_MAX_AGE_MS = 3 * HOUR_MS; // cabe as 3 tentativas, que são de hora em hora
 
-// Cada tipo de job executa sua função. FAKE por enquanto
+// Lembrete em cima da hora não ajuda: corta faltando 1h, ou metade da antecedência se ela for menor que 2h
+const reminderCutoffMs = (reminderHours: number) =>
+  Math.min(HOUR_MS, (reminderHours * HOUR_MS) / 2);
+
+// "skipped": não havia o que enviar (ex.: reserva cancelada) ou já passou da hora. Não pode aparecer como enviado
+type JobHandler = (
+  job: Job & { academy: { reminderHours: number } },
+) => Promise<void | "skipped">;
+
+// Cada tipo de job executa sua função
 export const handlers: Record<JobType, JobHandler> = {
   PRESENCE_CONFIRMATION: async (job) => {
     // Verifica se esta "pendente" ainda, qualquer outro, pula.
@@ -24,13 +33,16 @@ export const handlers: Record<JobType, JobHandler> = {
         })
       : null;
 
-    // Pula se aula não esta mais pendente ou se ja começou.
-    if (appt?.status !== "BOOKED" || appt.classSession.startAt <= new Date())
+    // Pula se não está mais pendente, se a aula ja começou ou se está em cima da hora
+    if (
+      appt?.status !== "BOOKED" ||
+      appt.classSession.startAt.getTime() - Date.now() <
+        reminderCutoffMs(job.academy.reminderHours)
+    )
       return "skipped";
 
     const p = job.payload as { to: string; studentName: string; time: string };
 
-    // console.log("[FAKE] Enviaria confirmação de presença ->", job.payload);
     const sent = await whatsapp.sendTemplate(p.to, "class_confirmation", [
       p.studentName,
       p.time,
@@ -47,7 +59,10 @@ export const handlers: Record<JobType, JobHandler> = {
     });
   },
   WELCOME: async (job) => {
-    // console.log("[FAKE] Enviaria boas-vindas ->", job.payload);
+    // Worker ficou parado: boas-vindas horas depois só confunde
+    if (Date.now() - job.createdAt.getTime() > WELCOME_MAX_AGE_MS)
+      return "skipped";
+
     const p = job.payload as { to: string; studentName: string };
     const sent = await whatsapp.sendTemplate(p.to, "welcome", [p.studentName]);
     await inbox.recordOutbound(job.academyId, sent, {

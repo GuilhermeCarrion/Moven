@@ -184,8 +184,16 @@ export class AppointmentService {
         CancelReason.NO_CREDIT,
         "Crédito insuficiente no prazo",
       );
-    const debited = await appointmentRepository.debit(appt.id, pkg.id);
-    if (debited)
+    await this.charge(appt, pkg.id, academyId);
+  }
+
+  // Quem debita é o banco, uma vez só: worker e cancelamento ao mesmo tempo não cobram em dobro
+  private async charge(
+    appt: { id: string; studentId: string; classSessionId: string },
+    packageId: string,
+    academyId: string,
+  ) {
+    if (await appointmentRepository.debit(appt.id, packageId))
       await this.record(appt.id, {
         academyId,
         classSessionId: appt.classSessionId,
@@ -208,18 +216,34 @@ export class AppointmentService {
     if (appt.status === "CANCELLED")
       throw new AppError("Agendamento já está cancelado", 409);
 
+    const late = this.isLate(appt);
+
+    // Passou do prazo e o worker ainda não debitou: debita agora, senão este cancelamento sai de graça
+    let debited = !!appt.debitedAt;
+    if (
+      !debited &&
+      late &&
+      (reason === CancelReason.STUDENT || reason === CancelReason.STAFF)
+    ) {
+      const pkg = await packageRepository.findForDebit(
+        appt.studentId,
+        academyId,
+        appt.classSession.startAt,
+      );
+      if (pkg) {
+        await this.charge(appt, pkg.id, academyId);
+        debited = true;
+      }
+    }
+
     // Só existe estorno se o crédito já saiu
     // Antes do prazo devolve, depois o crédito fica
-    const deadline =
-      appt.classSession.startAt.getTime() -
-      appt.academy.cancelWindowHours * 3_600_000;
-
     // Academia cancelou a AULA: devolve sempre. Cancelar só o agendamento só devolve
     // agendamento do modelo antigo (debitado na hora) cancelado antes do prazo
     const refund =
       !!appt.debitedAt &&
       !!appt.studentPackageId &&
-      (reason === CancelReason.CLASS_CANCELLED || Date.now() < deadline);
+      (reason === CancelReason.CLASS_CANCELLED || !late);
 
     const result = await appointmentRepository.cancel(
       id,
@@ -233,12 +257,12 @@ export class AppointmentService {
       studentId: appt.studentId,
       type: AppointmentEventType.CANCELLED,
       // vazio = nada foi debitado (cancelou sem custo), true/false = havia debito e foi/não foi estornado
-      creditRefunded: appt.debitedAt ? refund : undefined,
+      creditRefunded: debited ? refund : undefined,
       note,
       actor,
     });
 
-    return result;
+    return { ...result, creditUsed: debited && !refund };
   }
 
   async reschedule(
@@ -343,6 +367,18 @@ export class AppointmentService {
     return result;
   }
 
+  // Prazo de cancelamento = momento do débito
+  private isLate(appt: {
+    classSession: { startAt: Date };
+    academy: { cancelWindowHours: number };
+  }) {
+    return (
+      Date.now() >=
+      appt.classSession.startAt.getTime() -
+        appt.academy.cancelWindowHours * 3_600_000
+    );
+  }
+
   // Grava o evento de auditoria sem quebrar ação principal
   private async record(
     appointmentId: string,
@@ -385,6 +421,11 @@ export class AppointmentService {
     if (!appt || appt.studentId !== studentId || appt.debitedAt || !pending)
       throw new AppError(
         "A reserva escolhida para liberar o crédito é inválida",
+        409,
+      );
+    if (this.isLate(appt))
+      throw new AppError(
+        "O prazo para cancelar essa reserva já passou. Escolha outra.",
         409,
       );
 

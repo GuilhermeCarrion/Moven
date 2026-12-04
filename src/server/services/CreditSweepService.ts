@@ -13,7 +13,7 @@ const creditService = new CreditService();
 const SYSTEM: Actor = { type: "SYSTEM" };
 const DAY_MS = 24 * 3_600_000;
 
-// ponytail: roda a cada minuto varrendo todas as academias; ok no volume atual
+// ponytail: cada rodada do worker varre todas as academias; ok no volume atual
 // particionar por academia/horario se crescer muito.
 export class CreditSweepService {
   async run() {

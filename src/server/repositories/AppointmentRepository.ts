@@ -160,15 +160,15 @@ export class AppointmentRepository {
     });
   }
 
-  // Reservas futuras, ainda não debitadas, criadas por estas recorrências
-  async listPendingByRecurrences(recurrenceIds: string[]) {
+  // Reservas a partir de "from", ainda não debitadas, criadas por estas recorrências
+  async listPendingByRecurrences(recurrenceIds: string[], from: Date) {
     if (recurrenceIds.length === 0) return [];
     return await prisma.appointment.findMany({
       where: {
         recurrenceId: { in: recurrenceIds },
         status: { in: [AppointmentStatus.BOOKED, AppointmentStatus.CONFIRMED] },
         debitedAt: null,
-        classSession: { startAt: { gt: new Date() } },
+        classSession: { startAt: { gt: from } },
       },
       select: { id: true },
     });
@@ -178,7 +178,14 @@ export class AppointmentRepository {
   async debit(appointmentId: string, packageId: string) {
     return await prisma.$transaction(async (tx) => {
       const claimed = await tx.appointment.updateMany({
-        where: { id: appointmentId, debitedAt: null },
+        where: {
+          id: appointmentId,
+          debitedAt: null,
+          // cancelada enquanto o worker montava a lista não é cobrada
+          status: {
+            in: [AppointmentStatus.BOOKED, AppointmentStatus.CONFIRMED],
+          },
+        },
         data: { debitedAt: new Date(), studentPackageId: packageId },
       });
 

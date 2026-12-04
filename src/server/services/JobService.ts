@@ -5,6 +5,7 @@ import { JobRespository } from "../repositories/JobRepository";
 const repository = new JobRespository();
 
 const RETRY_DELAY_MS = 60 * 60 * 1000; // 1h entre tentativas
+const STUCK_MS = 10 * 60 * 1000; // em PROCESSING há mais que isso: o worker caiu no meio
 const HOUR_MS = 3_600_000;
 
 export type DispatchSettings = QuietHours & {
@@ -55,8 +56,17 @@ export class JobService {
     return changes.length;
   }
 
-  async claimDue(limit = 20) {
+  async claimDue(limit: number) {
     return await repository.claimDue(limit);
+  }
+
+  // ponytail: se caiu entre enviar e marcar como enviado, a mensagem sai duas vezes (melhor que nenhuma)
+  async releaseStuck() {
+    return await repository.releaseStuck(new Date(Date.now() - STUCK_MS));
+  }
+
+  async postpone(id: string, scheduledFor: Date) {
+    return await repository.postpone(id, scheduledFor);
   }
 
   async markSent(id: string) {

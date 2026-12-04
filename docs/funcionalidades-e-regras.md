@@ -88,7 +88,7 @@ Distinção central: **`Plan` = catálogo** (o produto que a academia vende) · 
 - **Agendar:** exige aluno **ativo**, aula **aberta**, **vaga** e **pacote ativo com crédito**. Cria o agendamento **e debita 1 crédito** na **mesma transação** (`createWithDebit`). Sem pacote → 409.
 - **Lotação:** conta só agendamentos **ativos** (BOOKED/CONFIRMED) — cancelar **libera a vaga**.
 - **Confirmar:** `BOOKED → CONFIRMED`.
-- **Cancelar:** estorna o crédito **só se** cancelou com **≥ 2h** de antecedência; em cima da hora, perde o crédito. (Transação: cancela + devolve crédito + reativa pacote se estava DEPLETED.)
+- **Cancelar:** até o prazo (`cancelWindowHours`, padrão 4h) não custa nada. Depois dele o crédito é usado, mesmo que o worker ainda não tenha debitado: o próprio cancelamento debita. Aula cancelada pela academia nunca custa.
 - **Remarcar:** fecha o antigo (`RESCHEDULED`) e cria um novo na aula de destino **sem novo débito** (carrega o mesmo pacote). Guarda `rescheduleFromId`.
 - **Presença:** só na **janela ±30min** em torno da aula. **Qualquer usuário logado** registra; grava `checkedInById` (auditoria).
 - Tela `/agendamentos`: **agenda do dia** com navegação por botões (‹ ›), cards de aula com ocupação, e modal pra agendar aluno + marcar presença.
@@ -98,7 +98,7 @@ Padrão **Produtor-Consumidor / Fila de Jobs persistida em banco**, com **worker
 
 - **`Job`:** `type`, `status` (PENDING/PROCESSING/SENT/FAILED), `relatedId`, `payload` (JSON), `scheduledFor`, `attempts`/`maxAttempts`, `lastError`.
 - **Fila** (`JobService`/`JobRepository`): `enqueue` (com **dedup** por `type + relatedId`), `claimDue` (pega e trava jobs prontos), `markSent`, `markFailed` (**retry**: 3 tentativas, 1h de intervalo).
-- **Worker** (`src/worker/`): cron a cada minuto → `processor` orquestra a rodada → `handlers` (um por tipo) fazem o trabalho.
+- **Worker** (`src/worker/`): cron a cada 15 min, pelo relógio (`WORKER_CRON` muda) → varredura de crédito → `processor` envia toda a fila vencida, em blocos de 20 → `handlers` (um por tipo) fazem o trabalho.
 - **Cliente WhatsApp** (`src/server/whatsapp/`): interface `WhatsAppClient` com `sendTemplate`/`sendText`. Implementações **mock** (loga) e **cloud** (Graph API), selecionadas por `WHATSAPP_MODE`. Padrão = **mock** (seguro).
 - **Produtores:** agendar aula → enfileira `PRESENCE_CONFIRMATION` (`scheduledFor = startAt - 12h`); cadastrar aluno → `WELCOME`. Enfileiramento é **fire-and-forget** (protegido por try/catch pra não quebrar a ação principal).
 - **Webhook** (`/api/webhooks/whatsapp`): `GET` (verificação — ecoa o `hub.challenge`) + `POST` (recebe, **sempre responde 200**). Interpreta a resposta do aluno (`confirmar`/`cancelar`) → acha o aluno pelo telefone → confirma/cancela o próximo agendamento ativo.
@@ -120,7 +120,7 @@ Padrão **Produtor-Consumidor / Fila de Jobs persistida em banco**, com **worker
 | 6 | Aula experimental (`isTrial`): **1x por aluno**. |
 | 7 | Agendar exige **pacote ativo com crédito**; débito é **atômico** (transação). |
 | 8 | Lotação conta só agendamentos ativos (cancelar libera vaga). |
-| 9 | Cancelar **≥ 2h antes** estorna o crédito; depois, não. |
+| 9 | Cancelar até o prazo da academia (padrão 4h) não custa; depois, usa o crédito. |
 | 10 | Remarcar não cobra crédito novo. |
 | 11 | Presença só na janela **±30min**; qualquer usuário logado registra. |
 | 12 | Capacidade máx. por aula (config.) e mínimo de 3 alunos (`minCapacity`). |

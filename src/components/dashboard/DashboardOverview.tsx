@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Users, Wallet } from "lucide-react";
+import { CalendarDays, TriangleAlert, Users, Wallet } from "lucide-react";
 import { CloudField } from "@/components/landing/CloudField";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { KpiCard } from "./DashCard";
@@ -67,6 +67,25 @@ export function DashboardOverview({
           />
         </div>
       </div>
+
+      {/* Aparece em qualquer mês do filtro: é problema de agora */}
+      {!!d.lateDispatches && (
+        <div
+          role="status"
+          className="flex items-start gap-3 rounded-[22px] border border-amber-500/30 bg-amber-500/15 p-4 text-amber-800 dark:text-amber-300"
+        >
+          <TriangleAlert className="mt-0.5 h-5 w-5 flex-shrink-0" aria-hidden />
+          <div>
+            <p className="font-semibold">O envio automático pode ter parado</p>
+            <p className="text-sm">
+              {d.lateDispatches === 1
+                ? "1 mensagem do WhatsApp está atrasada"
+                : `${d.lateDispatches} mensagens do WhatsApp estão atrasadas`}{" "}
+              há mais de 45 minutos. Avise o suporte do sistema.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Totalizadores */}
       <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${financial ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}>
