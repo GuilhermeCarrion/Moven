@@ -32,6 +32,27 @@ export class JobService {
     return await repository.create(data);
   }
 
+  // Aviso de vencimento de um pacote. Já tem um na fila: só muda o horário (a validade mudou).
+  // Senão cria, se ainda der tempo. Um aviso já enviado não impede outro para a nova validade
+  async schedulePlanExpiry(
+    p: { academyId: string; packageId: string; expiresAt: Date; to: string; studentName: string },
+    s: DispatchSettings,
+    now = new Date(),
+  ) {
+    const warnAt = planExpiryTarget(p.expiresAt, s);
+    const scheduledFor = dispatchAt(warnAt, s, now);
+    const queued = await repository.findPendingByRelated(JobType.PLAN_EXPIRY, p.packageId);
+    if (queued) return await repository.setSchedule([{ id: queued.id, scheduledFor }]);
+    if (warnAt <= now) return;
+    await repository.create({
+      academyId: p.academyId,
+      type: JobType.PLAN_EXPIRY,
+      relatedId: p.packageId,
+      payload: { to: p.to, studentName: p.studentName },
+      scheduledFor,
+    });
+  }
+
   // Mudou a configuração: recalcula a fila. Só grava o que mudou
   async reschedule(academyId: string, s: DispatchSettings, now = new Date()) {
     const jobs = await repository.listPendingDated(academyId);

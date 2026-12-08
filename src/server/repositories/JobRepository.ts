@@ -6,6 +6,7 @@ type CreateJobData = {
   type: JobType;
   relatedId?: string;
   payload: Prisma.InputJsonValue;
+  scheduledFor?: Date;
 };
 
 export class JobRespository {
@@ -23,6 +24,14 @@ export class JobRespository {
           in: [JobStatus.PENDING, JobStatus.PROCESSING, JobStatus.SENT],
         },
       },
+    });
+  }
+
+  // Job ainda na fila (não enviado) de um evento: dá para mudar o horário
+  async findPendingByRelated(type: JobType, relatedId: string) {
+    return await prisma.job.findFirst({
+      where: { type, relatedId, status: JobStatus.PENDING },
+      select: { id: true },
     });
   }
 

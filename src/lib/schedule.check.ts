@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { dispatchAt, reminderAt, reminderCutoffMin, upcomingOccurrences } from "./schedule";
+import { addDays, dayEnd, dispatchAt, isoDay, reminderAt, reminderCutoffMin, upcomingOccurrences } from "./schedule";
 
 const now = new Date("2026-10-19T15:00:00Z"); // segunda 19/10, 12:00 em SP
 const terca7 = { weekday: 2, time: "07:00" };
@@ -47,5 +47,10 @@ const s2 = { ...q, reminderHours: 2 };
 assert.equal(iso(reminderAt(sp("2026-11-10T19:00"), s2, antes)), iso(sp("2026-11-10T17:00")));
 assert.equal(iso(reminderAt(sp("2026-11-10T08:00"), s2, antes)), iso(sp("2026-11-09T21:00")));
 assert.deepEqual([1, 2, 12].map(reminderCutoffMin), [30, 60, 60]);
+
+// Datas do pacote no fuso da academia: 23:00 de SP ainda é o mesmo dia; vale até 23:59 de SP
+assert.equal(isoDay(new Date("2026-12-08T02:00:00Z")), "2026-12-07");
+assert.equal(addDays("2026-12-25", 10), "2027-01-04");
+assert.equal(dayEnd("2026-12-07").toISOString(), "2026-12-08T02:59:59.999Z");
 
 console.log("schedule: ok");

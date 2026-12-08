@@ -12,11 +12,11 @@ assert.equal(monthStart("2026-11").toISOString(), "2026-11-01T03:00:00.000Z");
 // Faturamento: soma do mês, mês anterior, gráfico de 6 meses e fronteira do fuso
 const rev = buildRevenue(
   [
-    { price: "0.10", createdAt: new Date("2026-11-10T12:00:00Z") },
-    { price: "0.20", createdAt: new Date("2026-11-11T12:00:00Z") },
-    { price: "280", createdAt: new Date("2026-11-01T02:00:00Z") }, // 31/10 em SP
-    { price: "200", createdAt: new Date("2026-06-15T12:00:00Z") },
-    { price: "999", createdAt: new Date("2026-05-31T12:00:00Z") }, // fora dos 6 meses
+    { price: "0.10", startedAt: new Date("2026-11-10T12:00:00Z") },
+    { price: "0.20", startedAt: new Date("2026-11-11T12:00:00Z") },
+    { price: "280", startedAt: new Date("2026-11-01T02:00:00Z") }, // 31/10 em SP
+    { price: "200", startedAt: new Date("2026-06-15T12:00:00Z") },
+    { price: "999", startedAt: new Date("2026-05-31T12:00:00Z") }, // fora dos 6 meses
   ],
   "2026-11",
 );

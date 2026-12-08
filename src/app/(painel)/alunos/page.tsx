@@ -149,6 +149,7 @@ export default function AlunosPage() {
   const [editing, setEditing] = useState<Student | null>(null);
   const [search, setSearch] = useState("");
   const [showInactive, setShowInactive] = useState(false);
+  const [noPackage, setNoPackage] = useState(false);
   const [recordOf, setRecordOf] = useState<Student | null>(null);
 
   // /alunos?pacotes=<id> (vindo da dashboard) abre direto a ficha do aluno.
@@ -169,6 +170,7 @@ export default function AlunosPage() {
 
   const filtered = (students ?? []).filter((s) => {
     if (!showInactive && !s.active) return false;
+    if (noPackage && s.studentPackages?.length) return false;
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return s.name.toLowerCase().includes(q) || s.cpf.includes(q);
@@ -329,6 +331,19 @@ export default function AlunosPage() {
             <UserMinus className="h-4 w-4" />
             <span className="hidden sm:inline">Mostrar inativos</span>
             <span className="sm:hidden">Inativos</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setNoPackage((v) => !v)}
+            aria-pressed={noPackage}
+            className={`flex h-11 flex-shrink-0 items-center gap-2 rounded-xl border px-3.5 text-sm font-semibold transition-colors ${
+              noPackage
+                ? "border-transparent bg-[var(--mv-brand-100)] text-[var(--mv-brand-700)]"
+                : "border-[var(--mv-line)] text-[var(--mv-text-soft)] hover:bg-[var(--mv-brand-50)]"
+            }`}
+          >
+            <Package className="h-4 w-4" />
+            Sem pacote
           </button>
         </div>
 

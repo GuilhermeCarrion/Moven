@@ -103,6 +103,20 @@ export function daysUntil(d: Date, now = new Date()) {
   return day(d) - day(now);
 }
 
+// Dia como "2026-12-07", no fuso da academia
+export const isoDay = (d = new Date()) =>
+  new Date(d.getTime() - OFFSET_MS).toISOString().slice(0, 10);
+
+export function addDays(ymd: string, days: number) {
+  const d = new Date(`${ymd}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+// Pacote: comprado no começo do dia e válido até o fim do dia do vencimento
+export const dayStart = (ymd: string) => new Date(`${ymd}T00:00:00${OFFSET}`);
+export const dayEnd = (ymd: string) => new Date(`${ymd}T23:59:59.999${OFFSET}`);
+
 // Mês como "2026-11", no fuso da academia
 export const currentMonth = (now = new Date()) =>
   new Date(now.getTime() - OFFSET_MS).toISOString().slice(0, 7);

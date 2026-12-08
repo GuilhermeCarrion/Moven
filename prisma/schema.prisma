@@ -138,6 +138,7 @@ model Student {
 
   active Boolean @default(true)
   registredAt DateTime @default(now())
+  importedAt DateTime? // veio da planilha: não conta como aluno novo e o 1º pacote é "Importação"
 
   heightCm Int?
   weightKg Decimal
@@ -380,6 +381,34 @@ model AppointmentEvent{
   @@index([academyId, studentId, createdAt])
   @@index([classSessionId])
   @@index([appointmentId])
+}
+
+// De onde veio cada mudança de pacote. Preenchido pelo sistema, ninguém escolhe
+enum PackageOrigin {
+  IMPORT // 1º pacote de aluno importado
+  SALE // 1º pacote dos demais
+  RENEWAL // aluno que já teve pacote
+  ADJUST
+  CANCEL
+}
+
+// Log do pacote: quem, quando, origem e o antes/depois. Append-only, sem relation (como o AppointmentEvent)
+model PackageEvent {
+  id String @id @default(uuid())
+  academyId String
+  packageId String
+  studentId String
+
+  origin PackageOrigin
+  actorId String? // userId; null = sistema
+  actorName String? // nome na hora: o histórico não muda se o usuário for renomeado
+  before Json? // null na criação
+  after Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([academyId, studentId, createdAt])
+  @@index([packageId])
 }
 
 enum MessageDirection {

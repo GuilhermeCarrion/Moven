@@ -1,4 +1,5 @@
 import z from "zod";
+import { WEIGHT_MAX, WEIGHT_MIN } from "./students.schema";
 
 export const studentProfileUpdateSchema = z.object({
   email: z.string().trim().email("Email inválido").optional().or(z.literal("")),
@@ -9,8 +10,8 @@ export const studentProfileUpdateSchema = z.object({
     .max(250, "Altura inválida"),
   weightKg: z
     .number()
-    .min(42, "O peso minimo para a prática é de 42 Kg")
-    .max(107, "O peso máximo para a prática é de 107Kg"),
+    .min(WEIGHT_MIN, `O peso mínimo para a prática é de ${WEIGHT_MIN} kg`)
+    .max(WEIGHT_MAX, `O peso máximo para a prática é de ${WEIGHT_MAX} kg`),
 });
 
 export type StudentProfileUpdateSchema = z.infer<

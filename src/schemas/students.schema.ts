@@ -2,9 +2,11 @@ import { isBirthDate } from "@/lib/format";
 import z from "zod";
 
 /*
-  Regras de negócio: Peso entre 42 e 107 kg, altura minima 140cm.
-  Exigidas por segurança na prática de Bungee Fitness.
+  Regras de negócio: Peso entre 40 e 110 kg, altura minima 140cm.
+  Exigidas por segurança na prática de Bungee Fitness. Valem no painel, autocadastro, portal e importação.
 */
+export const WEIGHT_MIN = 40;
+export const WEIGHT_MAX = 110;
 
 export const studentSchema = z.object({
   name: z.string().trim().min(3, "O nome deve conter no mínimo 3 caracteres"),
@@ -31,8 +33,8 @@ export const studentSchema = z.object({
     .max(250, "Altura inválida"),
   weightKg: z
     .number()
-    .min(42, "O peso mínimo para a prática é de 42 kg")
-    .max(107, "O peso máximo para a prática é de 107 kg"),
+    .min(WEIGHT_MIN, `O peso mínimo para a prática é de ${WEIGHT_MIN} kg`)
+    .max(WEIGHT_MAX, `O peso máximo para a prática é de ${WEIGHT_MAX} kg`),
 });
 
 // PATCH manda só os campos que mudaram -> Tudo opcional.

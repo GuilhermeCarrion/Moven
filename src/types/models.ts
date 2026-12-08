@@ -58,9 +58,33 @@ export interface StudentPackage {
   startedAt: string;
   expiresAt: string;
   status: StudentPackageStatus;
+  price?: string; // só para quem gerencia pacotes (o professor não recebe)
   createdAt: string;
   updatedAt: string;
   plan?: { name: string }; // vem do include no listByStudent
+}
+
+export type PackageOrigin = "IMPORT" | "SALE" | "RENEWAL" | "ADJUST" | "CANCEL";
+
+// Como o pacote estava, em datas do dia ("2026-12-07") e valor "240.00"
+export interface PackageSnapshot {
+  plan: string | null;
+  creditsRemaining: number;
+  creditsTotal: number;
+  startedAt: string;
+  expiresAt: string;
+  price: string;
+  status: StudentPackageStatus;
+}
+
+export interface PackageEvent {
+  id: string;
+  packageId: string;
+  origin: PackageOrigin;
+  actorName: string | null;
+  before: PackageSnapshot | null;
+  after: PackageSnapshot | null;
+  createdAt: string;
 }
 
 export type AttendanceStatus = "PENDING" | "PRESENT" | "ABSENT" | "NO_SHOW";

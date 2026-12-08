@@ -1,5 +1,6 @@
 import { isoToBrDate, limitNumber, masked, maskCpf, maskPhone } from "@/lib/format";
 import { birthDateField, cpfField, phoneField } from "@/schemas/fields";
+import { WEIGHT_MAX, WEIGHT_MIN } from "@/schemas/students.schema";
 import { Student } from "@/types/models";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -25,8 +26,8 @@ const formSchema = z.object({
     .max(250, "Altura inválida"),
   weightKg: z.coerce
     .number()
-    .min(42, "Peso mínimo de 42 kg")
-    .max(107, "Peso máximo de 107 kg"),
+    .min(WEIGHT_MIN, `Peso mínimo de ${WEIGHT_MIN} kg`)
+    .max(WEIGHT_MAX, `Peso máximo de ${WEIGHT_MAX} kg`),
 });
 
 // Autocadastro: é com a data que o aluno entra no portal
@@ -138,7 +139,7 @@ export function StudentForm({
             {errors.weightKg && <p className={err}>{errors.weightKg.message}</p>}
           </div>
           <p className="col-span-2 self-end rounded-xl bg-[var(--mv-brand-50)] px-3.5 py-2.5 text-sm text-[var(--mv-text-soft)] sm:col-span-1">
-            Segurança: altura a partir de 140 cm e peso entre 42 e 107 kg.
+            Segurança: altura a partir de 140 cm e peso entre {WEIGHT_MIN} e {WEIGHT_MAX} kg.
           </p>
         </div>
       </fieldset>

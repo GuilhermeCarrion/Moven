@@ -56,7 +56,7 @@ Distinção de erro: **401** = identidade inválida · **403** = logado, mas sem
 ### 4.1 Alunos
 CRUD completo: criar, listar, ver, editar, **inativar** (soft — preserva histórico).
 - **CPF único por academia** (`@@unique([academyId, cpf])`).
-- **Limites físicos (segurança do Bungee):** peso entre **42 e 107 kg**, altura ≥ **140 cm** — validados no Zod (front e back).
+- **Limites físicos (segurança do Bungee):** peso entre **40 e 110 kg**, altura ≥ **140 cm** — validados no Zod (front e back), no painel, autocadastro, portal e importação (`WEIGHT_MIN`/`WEIGHT_MAX` em `students.schema.ts`).
 - Tela `/alunos`: lista com **busca** (nome/CPF), **toggle de inativos**, modal de criar/editar, e modal de **pacotes** do aluno.
 
 ### 4.2 Professores
@@ -70,7 +70,11 @@ CRUD completo com **soft-delete** (`deletedAt`/`active`).
 Distinção central: **`Plan` = catálogo** (o produto que a academia vende) · **`StudentPackage` = a compra** de um aluno.
 
 - **Plan:** `name`, `credits` (nº de aulas), `validityDays`, `price`, `active`, `isTrial`. Nome único por academia. "Deletar" = **desativar** (preserva pacotes vendidos).
-- **StudentPackage:** ao **atribuir** um plano a um aluno, o servidor **deriva** `creditsTotal`/`creditsRemaining` (= `plan.credits`) e `expiresAt` (= `startedAt + validityDays`). O gestor só escolhe aluno + plano.
+- **StudentPackage:** ao **atribuir**, a tela mostra **data da compra, créditos restantes, validade e valor**, já preenchidos pelo plano (`plan.credits`, compra + `validityDays`, `plan.price`) e editáveis — é assim que um pacote do caderno entra com o saldo do dia. Mudar a data da compra arrasta a validade até a pessoa mexer nela. Se o aluno já tem pacote ativo, a tela avisa (não bloqueia).
+- **Datas:** a compra é o começo do dia e o pacote **vale até o fim do dia do vencimento** (fuso da academia). A **venda conta no mês da data da compra** (`startedAt`) no faturamento.
+- **Recusas:** compra no futuro, validade antes da compra, crédito negativo; ao atribuir, validade que já passou (quase sempre data digitada errada).
+- **Ajustar** (pacote ativo, vencido ou esgotado; cancelado não): plano, créditos, validade, valor e data da compra. Se o pacote mudou enquanto alguém editava (ex.: aula debitada), o servidor recusa pelo `updatedAt` e a tela recarrega para conferir. Mudar a validade recalcula o aviso de vencimento. O status segue os números (0 créditos = esgotado; validade passada = vencido).
+- **Histórico (`PackageEvent`):** cada atribuição, ajuste e cancelamento guarda quem fez, quando, a **origem automática** (Importação = 1º pacote de aluno importado · Venda = 1º dos demais · Renovação · Ajuste · Cancelamento) e o antes/depois. Aparece na ficha (só administrador e gestor); pacotes de antes do histórico aparecem como "sem registro".
 - **Status do pacote:** `ACTIVE` → `DEPLETED` (créditos zeraram) / `EXPIRED` (venceu) / `CANCELLED` (manual).
 - **Renovação:** é simplesmente atribuir um novo pacote (sem código extra).
 - **Aula experimental:** um plano com `isTrial = true` (é cobrada, ex.: R$50). Limitada a **1x por aluno** — o `assign` bloqueia a segunda atribuição de plano experimental. Depois disso o aluno usa planos comuns (avulsa/pacote).
@@ -113,10 +117,10 @@ Padrão **Produtor-Consumidor / Fila de Jobs persistida em banco**, com **worker
 | # | Regra |
 |---|---|
 | 1 | CPF único **por academia** (aluno e professor). |
-| 2 | Aluno: peso 42–107 kg, altura ≥ 140 cm (segurança). |
+| 2 | Aluno: peso 40–110 kg, altura ≥ 140 cm (segurança). |
 | 3 | Inativação preserva histórico (soft-delete). |
 | 4 | Professor com aula futura **não pode** ser inativado. |
-| 5 | Créditos e validade do pacote são **derivados do plano** no servidor. |
+| 5 | Créditos, validade e valor do pacote **vêm do plano** e podem ser editados ao atribuir ou ajustar; tudo fica no histórico. |
 | 6 | Aula experimental (`isTrial`): **1x por aluno**. |
 | 7 | Agendar exige **pacote ativo com crédito**; débito é **atômico** (transação). |
 | 8 | Lotação conta só agendamentos ativos (cancelar libera vaga). |

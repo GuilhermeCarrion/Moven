@@ -135,7 +135,7 @@ async function queue() {
   const recent = await addJob(a, "WELCOME", { createdAt: inMs(-2 * HOUR) });
   const old = await addJob(a, "WELCOME", { createdAt: inMs(-4 * HOUR) });
 
-  // Lembrete: faltando 5h sai, faltando 50 min não
+  // Lembrete: faltando 5h sai, 57 min sai (folga de 5 min no corte de 1h), 50 min não
   const ana = await newStudent(a);
   const reminder = async (ctx: Ctx, studentId: string, ms: number) =>
     addJob(ctx, "PRESENCE_CONFIRMATION", {
@@ -143,6 +143,7 @@ async function queue() {
     });
   const far = await reminder(a, ana.id, 5 * HOUR);
   const near = await reminder(a, ana.id, 50 * MIN);
+  const edge = await reminder(a, ana.id, 57 * MIN);
   // Academia que avisa 1h antes: a rodada sempre passa um pouco depois, e tem de sair assim mesmo
   const oneHour = await newAcademy({ reminderHours: 1 });
   const bia = await newStudent(oneHour);
@@ -167,6 +168,7 @@ async function queue() {
   assert.equal(await outcome(old.id), "SKIPPED");
   assert.equal(await outcome(far.id), "SENT");
   assert.equal(await outcome(near.id), "SKIPPED");
+  assert.equal(await outcome(edge.id), "SENT");
   assert.equal(await outcome(short.id), "SENT");
   assert.equal(await outcome(tooShort.id), "SKIPPED");
   assert.equal(await outcome(welcome.id), "SENT");

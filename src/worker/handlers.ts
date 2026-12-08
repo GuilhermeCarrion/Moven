@@ -8,6 +8,9 @@ const inbox = new InboxService();
 
 const HOUR_MS = 3_600_000;
 const WELCOME_MAX_AGE_MS = 3 * HOUR_MS; // cabe as 3 tentativas, que são de hora em hora
+// O lembrete liberado no fim do bloqueio (07:00 para a aula das 08:00) é lido pelo worker instantes
+// depois e já falta "menos de 1h". A folga deixa ele sair; a aula das 07:30 continua sem lembrete
+const CUTOFF_GRACE_MS = 5 * 60_000;
 
 // "skipped": não havia o que enviar (ex.: reserva cancelada) ou já passou da hora. Não pode aparecer como enviado
 type JobHandler = (
@@ -33,7 +36,7 @@ export const handlers: Record<JobType, JobHandler> = {
     if (
       appt?.status !== "BOOKED" ||
       appt.classSession.startAt.getTime() - Date.now() <
-        reminderCutoffMin(job.academy.reminderHours) * 60_000
+        reminderCutoffMin(job.academy.reminderHours) * 60_000 - CUTOFF_GRACE_MS
     )
       return "skipped";
 

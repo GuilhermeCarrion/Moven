@@ -43,16 +43,16 @@ export class DashboardRepository {
     });
   }
 
-  // Venda = pacote pago e não cancelado. Experimental de graça não é venda
+  // Venda = pacote pago e não cancelado, no mês da data da compra. Experimental de graça não é venda
   async sales(academyId: string, from: Date, to: Date) {
     return await prisma.studentPackage.findMany({
       where: {
         academyId,
         status: { not: StudentPackageStatus.CANCELLED },
         price: { gt: 0 },
-        createdAt: { gte: from, lt: to },
+        startedAt: { gte: from, lt: to },
       },
-      select: { price: true, createdAt: true },
+      select: { price: true, startedAt: true },
     });
   }
 

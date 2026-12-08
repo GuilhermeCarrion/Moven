@@ -6,16 +6,16 @@ import { NextResponse } from "next/server";
 const controller = new StudentPackageController();
 
 export async function POST(req: Request) {
-  const { error, academyId } = await authorizeRequest(req, [
+  const { error, academyId, userId } = await authorizeRequest(req, [
     Role.ADMIN,
     Role.GESTOR,
   ]);
   if (error) return error;
-  return controller.store(req, academyId as string);
+  return controller.store(req, academyId as string, userId as string);
 }
 
 export async function GET(req: Request) {
-  const { error, academyId } = await authorizeRequest(req);
+  const { error, academyId, role } = await authorizeRequest(req);
   if (error) return error;
 
   const studentId = new URL(req.url).searchParams.get("studentId");
@@ -25,5 +25,6 @@ export async function GET(req: Request) {
       { status: 400 },
     );
 
-  return controller.index(studentId, academyId as string);
+  // O valor do pacote é de quem gerencia: o professor só consulta créditos e validade
+  return controller.index(studentId, academyId as string, role !== Role.PROFESSOR);
 }

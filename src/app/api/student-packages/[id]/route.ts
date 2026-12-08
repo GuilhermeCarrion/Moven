@@ -6,12 +6,22 @@ const controller = new StudentPackageController();
 
 type Context = { params: Promise<{ id: string }> };
 
-export async function DELETE(req: Request, { params }: Context) {
-  const { error, academyId } = await authorizeRequest(req, [
+export async function PATCH(req: Request, { params }: Context) {
+  const { error, academyId, userId } = await authorizeRequest(req, [
     Role.ADMIN,
     Role.GESTOR,
   ]);
   if (error) return error;
   const { id } = await params;
-  return controller.delete(id, academyId as string);
+  return controller.adjust(req, id, academyId as string, userId as string);
+}
+
+export async function DELETE(req: Request, { params }: Context) {
+  const { error, academyId, userId } = await authorizeRequest(req, [
+    Role.ADMIN,
+    Role.GESTOR,
+  ]);
+  if (error) return error;
+  const { id } = await params;
+  return controller.delete(id, academyId as string, userId as string);
 }

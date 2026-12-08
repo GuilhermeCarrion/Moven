@@ -5,9 +5,9 @@ const TREND_MONTHS = 6;
 export const WARN_DAYS = 7; // vencendo: o mesmo limite da tela de Alunos
 export const EXPIRED_DAYS = 30; // depois disso o vencido sai da lista
 
-// Faturamento: a venda conta no mês em que foi feita, pelo preço congelado no pacote
+// Faturamento: a venda conta no mês da data da compra, pelo preço congelado no pacote
 export function buildRevenue(
-  sales: { price: unknown; createdAt: Date }[],
+  sales: { price: unknown; startedAt: Date }[],
   month: string,
 ) {
   const months = Array.from({ length: TREND_MONTHS }, (_, i) =>
@@ -17,7 +17,7 @@ export function buildRevenue(
   let packagesSold = 0;
 
   for (const sale of sales) {
-    const m = currentMonth(sale.createdAt);
+    const m = currentMonth(sale.startedAt);
     const sum = cents.get(m);
     if (sum === undefined) continue;
     cents.set(m, sum + Math.round(Number(sale.price) * 100));
