@@ -37,9 +37,10 @@ export class DashboardRepository {
     return await prisma.student.count({ where: { academyId, active: true } });
   }
 
+  // Importado da planilha já era aluno antes do sistema: não é aluno novo do mês
   async countNewStudents(academyId: string, from: Date, to: Date) {
     return await prisma.student.count({
-      where: { academyId, registredAt: { gte: from, lt: to } },
+      where: { academyId, importedAt: null, registredAt: { gte: from, lt: to } },
     });
   }
 

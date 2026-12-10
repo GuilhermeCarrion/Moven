@@ -3,6 +3,7 @@
 import { DashCard } from "@/components/dashboard/DashCard";
 import { initials } from "@/components/layout/Sidebar";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { ImportStudents } from "@/components/students/ImportStudents";
 import { StudentForm } from "@/components/students/StudentForm";
 import { StudentRecord } from "@/components/students/StudentRecord";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ import {
   UserMinus,
   UserX,
   Users,
+  FileUp,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -146,6 +148,7 @@ export default function AlunosPage() {
   const danger = useConfirmAction();
 
   const [creating, setCreating] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [editing, setEditing] = useState<Student | null>(null);
   const [search, setSearch] = useState("");
   const [showInactive, setShowInactive] = useState(false);
@@ -300,9 +303,14 @@ export default function AlunosPage() {
         subtitle={`${filtered.length} ${filtered.length === 1 ? "aluno" : "alunos"}`}
         action={
           canManage && (
-            <Button onClick={() => setCreating(true)}>
-              <Plus className="h-[18px] w-[18px]" /> Novo aluno
-            </Button>
+            <div className="flex gap-2">
+              <Button variant="secondary" onClick={() => setImporting(true)} aria-label="Importar alunos da planilha">
+                <FileUp className="h-[18px] w-[18px]" /> <span className="hidden sm:inline">Importar</span>
+              </Button>
+              <Button onClick={() => setCreating(true)}>
+                <Plus className="h-[18px] w-[18px]" /> Novo aluno
+              </Button>
+            </div>
           )
         }
       >
@@ -509,6 +517,7 @@ export default function AlunosPage() {
           />
         )}
       </Modal>
+      <ImportStudents open={importing} onClose={() => setImporting(false)} students={students ?? []} />
       {danger.dialog}
     </div>
   );

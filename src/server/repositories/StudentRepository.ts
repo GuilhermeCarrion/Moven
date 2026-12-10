@@ -6,6 +6,12 @@ export class StudentRepository {
     return await prisma.student.create({ data });
   }
 
+  // CPF que já existe na academia é pulado pelo próprio banco (@@unique academyId+cpf): ninguém é alterado
+  async createMany(data: Prisma.StudentCreateManyInput[]) {
+    const { count } = await prisma.student.createMany({ data, skipDuplicates: true });
+    return count;
+  }
+
   async findByCpf(cpf: string, academyId: string) {
     return await prisma.student.findFirst({
       where: { cpf, academyId },

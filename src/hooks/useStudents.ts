@@ -1,6 +1,7 @@
 "use client";
 
 import { apiPrivate } from "@/lib/axios";
+import type { ImportStudent } from "@/lib/studentImport";
 import { Student } from "@/types/models";
 import type { ClassHistory } from "./useStudentHistory";
 import type { StudentCredits } from "./useStudentCredits";
@@ -43,6 +44,19 @@ export function useCreateStudent() {
   return useMutation({
     mutationFn: (data: unknown) => apiPrivate.post("/students", data),
     onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  });
+}
+
+// Importação: a API devolve quantos entraram e quantos já existiam (pulados pelo CPF)
+export function useImportStudents() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (students: ImportStudent[]) =>
+      (await apiPrivate.post<{ created: number; skipped: number }>("/students/import", students)).data,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: KEY });
+      qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
   });
 }
 

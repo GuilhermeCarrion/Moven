@@ -8,6 +8,7 @@ export interface Student {
   academyId: string;
   active: boolean;
   registredAt: string;
+  importedAt: string | null; // veio da planilha
   heightCm: number | null;
   weightKg: string; // Prisma Decimal chega como string no JSON
   createdAt: string;

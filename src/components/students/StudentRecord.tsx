@@ -252,7 +252,7 @@ export function StudentRecord({
             <Field label="Telefone" value={formatPhone(student.phone)} />
             <Field label="CPF" value={formatCpf(student.cpf)} />
             <Field label="Nascimento" value={student.birthDate ? isoToBrDate(student.birthDate) : "—"} />
-            <Field label="Cadastro" value={dateBR(student.registredAt)} />
+            <Field label={student.importedAt ? "Importado" : "Cadastro"} value={dateBR(student.registredAt)} />
             <Field label="Altura" value={student.heightCm ? `${student.heightCm} cm` : "—"} />
             <Field label="Peso" value={Number(student.weightKg) ? `${Number(student.weightKg)} kg` : "—"} />
             <div className="col-span-2">

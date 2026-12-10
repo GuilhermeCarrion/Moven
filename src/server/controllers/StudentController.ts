@@ -1,4 +1,8 @@
-import { studentSchema, studentUpdateSchema } from "@/schemas/students.schema";
+import {
+  studentImportSchema,
+  studentSchema,
+  studentUpdateSchema,
+} from "@/schemas/students.schema";
 import { StudentService } from "../services/StudentService";
 import { StudentAppointmentService } from "../services/StudentAppointmentService";
 import { StudentProfileRepository } from "../services/StudentProfileService";
@@ -24,6 +28,23 @@ export class StudentController {
 
       const result = await studentService.create(parsed.data, academyId);
 
+      return NextResponse.json(result, { status: 201 });
+    } catch (error) {
+      return handleError(error);
+    }
+  }
+
+  async importMany(req: Request, academyId: string) {
+    try {
+      const parsed = studentImportSchema.safeParse(await req.json());
+      if (!parsed.success) {
+        const issue = parsed.error.issues[0];
+        // path = [índice, campo]: aponta o aluno que a tela deixou passar
+        const who = typeof issue.path[0] === "number" ? `aluno ${issue.path[0] + 1}: ` : "";
+        throw new AppError(`Dados inválidos (${who}${issue.message})`, 400);
+      }
+
+      const result = await studentService.importMany(parsed.data, academyId);
       return NextResponse.json(result, { status: 201 });
     } catch (error) {
       return handleError(error);

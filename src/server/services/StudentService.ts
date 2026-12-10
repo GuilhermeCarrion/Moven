@@ -34,6 +34,17 @@ export class StudentService {
     return student;
   }
 
+  // Importação da planilha: sem boas-vindas e com importedAt (o Início não conta como aluno novo).
+  // CPF repetido na lista: vale o último. Quem já existe fica como está.
+  async importMany(list: StudentSchema[], academyId: string) {
+    const unique = [...new Map(list.map((s) => [s.cpf, s])).values()];
+    const importedAt = new Date();
+    const created = await repository.createMany(
+      unique.map((s) => ({ ...s, email: s.email || null, academyId, importedAt })),
+    );
+    return { created, skipped: list.length - created };
+  }
+
   async list(academyId: string) {
     return await repository.findAll(academyId);
   }

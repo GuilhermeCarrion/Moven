@@ -42,5 +42,12 @@ export const studentUpdateSchema = studentSchema
   .partial()
   .extend({ active: z.boolean().optional() });
 
+// Importação: a tela já conferiu linha por linha, mas a API valida tudo de novo
+export const IMPORT_MAX = 1000;
+export const studentImportSchema = z
+  .array(studentSchema)
+  .min(1, "Nenhum aluno para importar")
+  .max(IMPORT_MAX, `Importe no máximo ${IMPORT_MAX} alunos por vez`);
+
 export type StudentSchema = z.infer<typeof studentSchema>;
 export type StudentUpdateSchema = z.infer<typeof studentUpdateSchema>;

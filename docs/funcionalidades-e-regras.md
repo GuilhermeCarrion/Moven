@@ -58,6 +58,10 @@ CRUD completo: criar, listar, ver, editar, **inativar** (soft — preserva hist�
 - **CPF único por academia** (`@@unique([academyId, cpf])`).
 - **Limites físicos (segurança do Bungee):** peso entre **40 e 110 kg**, altura ≥ **140 cm** — validados no Zod (front e back), no painel, autocadastro, portal e importação (`WEIGHT_MIN`/`WEIGHT_MAX` em `students.schema.ts`).
 - Tela `/alunos`: lista com **busca** (nome/CPF), **toggle de inativos**, modal de criar/editar, e modal de **pacotes** do aluno.
+- **Importar da planilha** (administrador e gestor): colar as células do Excel/Google Planilhas ou enviar `.csv`. A tela acha as colunas pelo título (e-mail, nome, CPF, nascimento, celular, altura, peso) e formata: CPF e celular só números (repõe o zero do CPF, tira o +55), altura em cm (`1,65` ou `165`), peso em kg (`62,5 kg`) e nascimento por extenso. **Dia/mês ou mês/dia** é detectado pela coluna inteira (um `25/12` prova dia/mês); sem prova, lê dia/mês e avisa.
+  - Cada linha aparece como **pronta**, **com aviso** (entra, mas confira: data ambígua, CPF com dígito que não confere), **com erro** (não entra; ex.: sem DDD, peso fora da faixa), **já cadastrada** ou **repetida** (CPF repetido na planilha: vale a última linha). Tocar na linha mostra o valor da planilha, como foi lido e o que corrigir. Os limites são os do `studentSchema` (os mesmos do cadastro).
+  - Entram só prontas e com aviso (`POST /api/students/import`, até 1000 por vez, validado de novo no servidor). **Quem já existe não é alterado** (CPF; o banco pula com `skipDuplicates`), então colar de novo não duplica.
+  - Importado ganha `importedAt`: **sem boas-vindas**, não conta como aluno novo no Início, a ficha mostra "Importado" e o 1º pacote dele tem origem "Importação". O arquivo não é guardado.
 
 ### 4.2 Professores
 CRUD completo com **soft-delete** (`deletedAt`/`active`).
@@ -130,6 +134,7 @@ Padrão **Produtor-Consumidor / Fila de Jobs persistida em banco**, com **worker
 | 12 | Capacidade máx. por aula (config.) e mínimo de 3 alunos (`minCapacity`). |
 | 13 | Automação: **dedup** (1 job por evento) + **retry** (3x, 1h). |
 | 14 | Pagamento **não** é processado pelo sistema (registro manual). |
+| 15 | Importação: entra só linha válida; CPF que já existe não é alterado; importado não recebe boas-vindas nem conta como aluno novo. |
 
 ---
 
