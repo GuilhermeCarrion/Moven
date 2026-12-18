@@ -1,6 +1,6 @@
 import { SendResult, WhatsAppClient } from "./types";
 
-const API_VERSION = "v21.0";
+const API_VERSION = "v27.0";
 
 export class CloudWhatsAppClient implements WhatsAppClient {
   constructor(
