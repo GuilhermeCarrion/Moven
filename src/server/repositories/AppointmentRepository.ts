@@ -55,6 +55,7 @@ export class AppointmentRepository {
       include: {
         classSession: { select: { startAt: true, durationMin: true } },
         academy: { select: { cancelWindowHours: true } },
+        student: { select: { phone: true } },
       },
     });
   }
@@ -63,18 +64,6 @@ export class AppointmentRepository {
     return await prisma.appointment.findMany({
       where: { classSessionId, academyId },
       include: { student: { select: { name: true } } },
-    });
-  }
-
-  async findNextActiveByStudent(studentId: string, academyId: string) {
-    return await prisma.appointment.findFirst({
-      where: {
-        studentId,
-        academyId,
-        status: { in: [AppointmentStatus.BOOKED, AppointmentStatus.CONFIRMED] },
-        classSession: { startAt: { gt: new Date() } },
-      },
-      orderBy: { classSession: { startAt: "asc" } },
     });
   }
 

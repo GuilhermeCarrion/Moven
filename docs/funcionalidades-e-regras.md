@@ -107,9 +107,15 @@ Padrão **Produtor-Consumidor / Fila de Jobs persistida em banco**, com **worker
 - **`Job`:** `type`, `status` (PENDING/PROCESSING/SENT/FAILED), `relatedId`, `payload` (JSON), `scheduledFor`, `attempts`/`maxAttempts`, `lastError`.
 - **Fila** (`JobService`/`JobRepository`): `enqueue` (com **dedup** por `type + relatedId`), `claimDue` (pega e trava jobs prontos), `markSent`, `markFailed` (**retry**: 3 tentativas, 1h de intervalo).
 - **Worker** (`src/worker/`): cron a cada 15 min, pelo relógio (`WORKER_CRON` muda) → varredura de crédito → `processor` envia toda a fila vencida, em blocos de 20 → `handlers` (um por tipo) fazem o trabalho.
-- **Cliente WhatsApp** (`src/server/whatsapp/`): interface `WhatsAppClient` com `sendTemplate`/`sendText`. Implementações **mock** (loga) e **cloud** (Graph API), selecionadas por `WHATSAPP_MODE`. Padrão = **mock** (seguro).
+- **Cliente WhatsApp** (`src/server/whatsapp/`): interface `WhatsAppClient` com `sendTemplate`/`sendText`/`sendButtons`. Implementações **mock** (loga) e **cloud** (Graph API), selecionadas por `WHATSAPP_MODE`. Padrão = **mock** (seguro).
 - **Produtores:** agendar aula → enfileira `PRESENCE_CONFIRMATION` (`scheduledFor = startAt - 12h`); cadastrar aluno → `WELCOME`. Enfileiramento é **fire-and-forget** (protegido por try/catch pra não quebrar a ação principal).
-- **Webhook** (`/api/webhooks/whatsapp`): `GET` (verificação — ecoa o `hub.challenge`) + `POST` (recebe, **sempre responde 200**). Interpreta a resposta do aluno (`confirmar`/`cancelar`) → acha o aluno pelo telefone → confirma/cancela o próximo agendamento ativo.
+- **Webhook** (`/api/webhooks/whatsapp`): `GET` (verificação — ecoa o `hub.challenge`) + `POST` (recebe, **sempre responde 200**). Lê todos os eventos que vierem juntos e grava no log o motivo das entregas que falharam.
+- **Lembrete de aula** (template `class_reminder`): nome, dia e hora, prazo para cancelar e os botões Confirmar e Cancelar. Cada botão leva a reserva (`confirm:<id>`, `cancel:<id>`), então a resposta age naquela aula, conferindo a academia e o telefone. Vai para o nome e o telefone atuais do aluno.
+- **Respostas** (`src/server/whatsapp/inbound.ts`), sempre com o dia e a hora da aula:
+  - Dentro do prazo, confirma ou cancela sem custo.
+  - Fora do prazo, "Cancelar" só pergunta: "Cancelar mesmo assim" cancela e usa o crédito; "Manter minha aula" confirma a presença.
+  - Aula que já começou ou reserva que não está mais ativa: só avisa. Se o aluno reservou a mesma aula de novo, vale a reserva atual.
+  - Texto digitado não mexe em aula: "confirmar" e "cancelar" orientam a usar os botões ou o portal; o resto fica na conversa.
 - **Ferramentas de dev** (`/api/dev/*`, bloqueadas em produção): enfileirar job, rodar o worker on-demand, simular resposta inbound.
 
 **Fluxos previstos:** confirmação de presença (12h antes), boas-vindas, aviso de expiração de plano.

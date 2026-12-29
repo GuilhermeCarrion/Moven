@@ -1,4 +1,4 @@
-import { handleWebhookValue } from "@/server/whatsapp/inbound";
+import { handleWebhookValue, WebhookValue } from "@/server/whatsapp/inbound";
 import { isValidSignature } from "@/server/whatsapp/signature";
 import { NextResponse } from "next/server";
 
@@ -19,6 +19,10 @@ export async function GET(req: Request) {
   return new Response("Forbidden", { status: 403 });
 }
 
+type WebhookBody = {
+  entry?: { changes?: { value?: Partial<WebhookValue> }[] }[];
+};
+
 // POST - recebe as mensagens
 export async function POST(req: Request) {
   //Corpo CRU (bytes exatos) - necessário para validar a assinatura
@@ -32,8 +36,13 @@ export async function POST(req: Request) {
   }
 
   try {
-    const value = JSON.parse(rawBody)?.entry?.[0]?.changes?.[0]?.value;
-    if (value?.metadata) await handleWebhookValue(value);
+    const body: WebhookBody = JSON.parse(rawBody);
+    // A Meta pode mandar vários eventos juntos: um com erro não derruba os outros
+    for (const { value } of (body.entry ?? []).flatMap((e) => e.changes ?? []))
+      if (value?.metadata)
+        await handleWebhookValue(value as WebhookValue).catch((e) =>
+          console.error("[webhook] erro no evento:", e),
+        );
   } catch (e) {
     console.error("[webhook] erro ao processar:", e);
   }

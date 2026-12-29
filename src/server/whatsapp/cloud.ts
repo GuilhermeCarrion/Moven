@@ -1,5 +1,5 @@
 import { createHash } from "crypto";
-import { SendResult, WhatsAppClient } from "./types";
+import { ReplyButton, SendResult, WhatsAppClient } from "./types";
 
 const API_VERSION = "v27.0";
 
@@ -27,7 +27,10 @@ export class CloudWhatsAppClient implements WhatsAppClient {
     const data = await res.json();
     if (!res.ok) {
       // Impressão do token (não revela o token): compare com a da sua máquina para saber se o env é o esperado
-      const tokenHash = createHash("sha256").update(this.token).digest("hex").slice(0, 8);
+      const tokenHash = createHash("sha256")
+        .update(this.token)
+        .digest("hex")
+        .slice(0, 8);
       throw new Error(
         `WhatsApp API ${res.status} (número ${this.phoneNumberId}, token ${tokenHash}/${this.token.length}): ${JSON.stringify(data)}`,
       );
@@ -41,8 +44,20 @@ export class CloudWhatsAppClient implements WhatsAppClient {
   async sendTemplate(
     to: string,
     template: string,
-    variables: string[],
+    variables: string[] = [],
+    buttons: string[] = [],
   ): Promise<SendResult> {
+    const body = {
+      type: "body",
+      parameters: variables.map((v) => ({ type: "text", text: v })),
+    };
+    const quickReplies = buttons.map((payload, i) => ({
+      type: "button",
+      sub_type: "quick_reply",
+      index: String(i),
+      parameters: [{ type: "payload", payload }],
+    }));
+
     return this.post({
       messaging_product: "whatsapp",
       to,
@@ -50,14 +65,7 @@ export class CloudWhatsAppClient implements WhatsAppClient {
       template: {
         name: template,
         language: { code: "pt_BR" },
-        components: variables.length
-          ? [
-              {
-                type: "body",
-                parameters: variables.map((v) => ({ type: "text", text: v })),
-              },
-            ]
-          : undefined,
+        components: [...(variables.length ? [body] : []), ...quickReplies],
       },
     });
   }
@@ -68,6 +76,25 @@ export class CloudWhatsAppClient implements WhatsAppClient {
       to,
       type: "text",
       text: { body: text },
+    });
+  }
+
+  async sendButtons(
+    to: string,
+    text: string,
+    buttons: ReplyButton[],
+  ): Promise<SendResult> {
+    return this.post({
+      messaging_product: "whatsapp",
+      to,
+      type: "interactive",
+      interactive: {
+        type: "button",
+        body: { text },
+        action: {
+          buttons: buttons.map((reply) => ({ type: "reply", reply })),
+        },
+      },
     });
   }
 }

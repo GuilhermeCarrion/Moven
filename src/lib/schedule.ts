@@ -39,7 +39,11 @@ export function dispatchAt(target: Date, q: QuietHours, now = new Date()) {
 export type ReminderSettings = QuietHours & { reminderHours: number };
 
 // Quando sai o lembrete de uma aula, pela configuração da academia
-export const reminderAt = (classAt: Date, s: ReminderSettings, now = new Date()) =>
+export const reminderAt = (
+  classAt: Date,
+  s: ReminderSettings,
+  now = new Date(),
+) =>
   dispatchAt(new Date(classAt.getTime() - s.reminderHours * 3_600_000), s, now);
 
 // Lembrete em cima da hora não ajuda: corta faltando 1h, ou metade da antecedência se ela for menor que 2h
@@ -82,9 +86,17 @@ const TZ = "America/Sao_Paulo";
 
 // Sempre no fuso da academia (o servidor roda em UTC)
 export const formatHour = (d: Date) =>
-  d.toLocaleTimeString("pt-BR", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+  d.toLocaleTimeString("pt-BR", {
+    timeZone: TZ,
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 export const formatDayMonth = (d: Date) =>
-  d.toLocaleDateString("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit" });
+  d.toLocaleDateString("pt-BR", {
+    timeZone: TZ,
+    day: "2-digit",
+    month: "2-digit",
+  });
 
 // "26/10 às 07:00"
 export const formatClassTime = (d: Date) =>
@@ -95,6 +107,24 @@ export function dayRange(now = new Date()) {
   const ymd = new Date(now.getTime() - OFFSET_MS).toISOString().slice(0, 10);
   const from = new Date(`${ymd}T00:00:00${OFFSET}`);
   return { from, to: new Date(from.getTime() + 86_400_000) };
+}
+
+// Até quando dá para cancelar sem custo
+export const cancelDeadline = (classAt: Date, windowHours: number) =>
+  new Date(classAt.getTime() - windowHours * 3_600_000);
+
+// Frase do prazo: variável 3 do template class_reminder
+export function cancelNotice(
+  classAt: Date,
+  windowHours: number,
+  now = new Date(),
+) {
+  const deadline = cancelDeadline(classAt, windowHours);
+  const when = formatClassTime(deadline);
+
+  return now < deadline
+    ? `Se não puder vir, cancele sem custo até ${when}.`
+    : `O prazo para cancelar sem custo acabou em ${when}.`;
 }
 
 // Dias de calendário até a data (hoje = 0, amanhã = 1, ontem = -1)

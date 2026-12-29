@@ -176,7 +176,7 @@ No ar em https://moven-staging.vercel.app. O webhook da conta atual da Meta apon
 1. Plano do Neon: Launch no dia em que a academia começar, com tamanho fixo em 0,25 CU e alerta de gasto. Mesmo
    com o worker econômico, o Início aberto na recepção passa do Free. O plano vale para a organização inteira:
    o staging fica em outra.
-2. Conta da academia na Meta: templates `class_confirmation`, `welcome` e `plan_expiry` aprovados, com os
+2. Conta da academia na Meta: templates `class_reminder`, `welcome` e `plan_expiry` aprovados, com os
    mesmos nomes, idioma `pt_BR` e variáveis.
 3. Webhook da conta da academia em `https://www.appmoven.com.br/api/webhooks/whatsapp` (com `www`). Se ela
    entrar no mesmo app da Meta, usar a URL por número para não tirar o webhook do staging.

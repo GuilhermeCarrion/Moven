@@ -17,7 +17,9 @@ const clientFor = (to: string) =>
   allow.includes("*") || allow.includes(to) ? real : mock;
 
 export const whatsapp: WhatsAppClient = {
-  sendTemplate: (to, template, variable) =>
-    clientFor(to).sendTemplate(to, template, variable),
+  sendTemplate: (to, template, variables, buttons) =>
+    clientFor(to).sendTemplate(to, template, variables, buttons),
   sendText: (to, text) => clientFor(to).sendText(to, text),
+  sendButtons: (to, text, buttons) =>
+    clientFor(to).sendButtons(to, text, buttons),
 };

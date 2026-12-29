@@ -1,4 +1,9 @@
-import { daysUntil, reminderCutoffMin } from "@/lib/schedule";
+import {
+  cancelNotice,
+  daysUntil,
+  formatClassTime,
+  reminderCutoffMin,
+} from "@/lib/schedule";
 import { prisma } from "@/lib/prisma";
 import { InboxService } from "@/server/services/InboxService";
 import { whatsapp } from "@/server/whatsapp";
@@ -28,6 +33,8 @@ export const handlers: Record<JobType, JobHandler> = {
             status: true,
             studentId: true,
             classSession: { select: { startAt: true } },
+            student: { select: { name: true, phone: true } },
+            academy: { select: { cancelWindowHours: true } },
           },
         })
       : null;
@@ -40,15 +47,24 @@ export const handlers: Record<JobType, JobHandler> = {
     )
       return "skipped";
 
-    const p = job.payload as { to: string; studentName: string; time: string };
+    // Nome e telefone de agora: a reserva pode ter sido feita semanas antes
+    const { student, classSession, academy } = appt;
+    const time = formatClassTime(classSession.startAt);
 
-    const sent = await whatsapp.sendTemplate(p.to, "class_confirmation", [
-      p.studentName,
-      p.time,
-    ]);
+    const sent = await whatsapp.sendTemplate(
+      "55" + student.phone,
+      "class_reminder",
+      [
+        student.name,
+        time,
+        cancelNotice(classSession.startAt, academy.cancelWindowHours),
+      ],
+      // A resposta age nesta reserva, não na próxima aula
+      [`confirm:${job.relatedId}`, `cancel:${job.relatedId}`],
+    );
     await inbox.recordOutbound(job.academyId, sent, {
       type: "template",
-      text: `Lembrete de aula: ${p.time}`,
+      text: `Lembrete de aula: ${time}`,
       studentId: appt.studentId,
     });
 

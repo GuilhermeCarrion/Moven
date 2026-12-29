@@ -3,15 +3,18 @@
 //   com DATABASE_URL e DIRECT_URL = postgresql://postgres:teste@localhost:55432/postgres:
 //   npx prisma migrate deploy   e   npx tsx src/worker/worker.check.ts
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomInt, randomUUID } from "node:crypto";
 import { CancelReason, JobStatus, JobType, Prisma } from "@prisma/client";
+import { POST as webhook } from "@/app/api/webhooks/whatsapp/route";
 import { prisma } from "@/lib/prisma";
+import { formatClassTime } from "@/lib/schedule";
 import { AppointmentService } from "@/server/services/AppointmentService";
 import { CreditSweepService } from "@/server/services/CreditSweepService";
 import { DashboardService } from "@/server/services/DashboardService";
 import { RecurrenceService } from "@/server/services/RecurrenceService";
 import { whatsapp } from "@/server/whatsapp";
 import { handleWebhookValue } from "@/server/whatsapp/inbound";
+import { InboundMessage, ReplyButton } from "@/server/whatsapp/types";
 import { processDueJobs } from "./processor";
 
 if (!/@(localhost|127\.0\.0\.1)[:/]/.test(process.env.DATABASE_URL ?? ""))
@@ -27,13 +30,52 @@ const sweep = new CreditSweepService();
 
 // Nada sai de verdade: guarda quem receberia
 let sent: string[] = [];
-whatsapp.sendTemplate = async (to) => {
+let asked: ReplyButton[] = []; // botões da última pergunta
+let templates: { to: string; name: string; vars: string[]; buttons: string[] }[] = [];
+whatsapp.sendTemplate = async (to, name, vars = [], buttons = []) => {
   sent.push(to);
+  templates.push({ to, name, vars, buttons });
   return { id: randomUUID(), waId: to };
 };
 whatsapp.sendText = async (to, text) => {
   sent.push(text);
   return { id: randomUUID(), waId: to };
+};
+
+whatsapp.sendButtons = async (to, text, buttons) => {
+  sent.push(text);
+  asked = buttons;
+  return { id: randomUUID(), waId: to };
+};
+
+// Mensagem do aluno chegando pelo webhook; devolve a resposta (undefined = ficou em silêncio)
+async function receive(
+  academyId: string,
+  phone: string,
+  msg: Pick<InboundMessage, "text" | "button" | "interactive">,
+): Promise<string | undefined> {
+  sent = [];
+  asked = [];
+  await handleWebhookValue({
+    metadata: { phone_number_id: academyId },
+    messages: [{ id: randomUUID(), from: "55" + phone, type: "x", ...msg }],
+  });
+  assert.ok(sent.length <= 1);
+  return sent[0];
+}
+const tap = (academyId: string, phone: string, payload: string) =>
+  receive(academyId, phone, { button: { payload, text: "x" } });
+const tapReply = (academyId: string, phone: string, id: string) =>
+  receive(academyId, phone, { interactive: { button_reply: { id, title: "x" } } });
+const type = (academyId: string, phone: string, body: string) =>
+  receive(academyId, phone, { text: { body } });
+
+const newPhone = () => "189" + randomInt(10_000_000, 99_999_999);
+const statusOf = async (id: string) =>
+  (await prisma.appointment.findUniqueOrThrow({ where: { id } })).status;
+const classTime = async (sessionId: string, minusHours = 0) => {
+  const s = await prisma.classSession.findUniqueOrThrow({ where: { id: sessionId } });
+  return formatClassTime(new Date(+s.startAt - minusHours * HOUR));
 };
 
 async function newAcademy(data: Partial<Prisma.AcademyCreateInput> = {}) {
@@ -54,7 +96,7 @@ type Ctx = Awaited<ReturnType<typeof newAcademy>>;
 async function newStudent(a: Ctx, credits = 5) {
   const cpf = randomUUID();
   const student = await prisma.student.create({
-    data: { academyId: a.id, name: "Ana", phone: cpf, cpf, weightKg: 60 },
+    data: { academyId: a.id, name: "Ana", phone: newPhone(), cpf, weightKg: 60 },
   });
   const pkg = await prisma.studentPackage.create({
     data: {
@@ -226,30 +268,6 @@ async function credits() {
     assert.equal(await s.left(), 4);
   }
 
-  // Pelo WhatsApp: cobra e avisa; dentro do prazo não fala de crédito
-  const reply = async (student: { phone: string }) => {
-    sent = [];
-    await handleWebhookValue({
-      metadata: { phone_number_id: a.id },
-      messages: [
-        {
-          id: randomUUID(),
-          from: student.phone,
-          type: "text",
-          text: { body: "Cancelar" },
-        } as never,
-      ],
-    });
-    return sent[0];
-  };
-  const bia = await newStudent(a);
-  await book(a, bia.id, 3 * HOUR + 30 * MIN);
-  assert.match(await reply(bia), /crédito desta aula foi usado/);
-  assert.equal(await bia.left(), 4);
-  await book(a, bia.id, 6 * HOUR);
-  assert.doesNotMatch(await reply(bia), /crédito/);
-  assert.equal(await bia.left(), 4);
-
   // Saiu da agenda fixa: cancela a de dentro do prazo; a de fora fica de pé e é cobrada pelo worker
   const template = await prisma.classTemplate.create({
     data: { academyId: a.id, name: "B", capacity: 9 },
@@ -271,12 +289,171 @@ async function credits() {
   const keep = await book(a, caio.id, 3 * HOUR + 45 * MIN, extra);
   const drop = await book(a, caio.id, 7 * HOUR, extra);
   await new RecurrenceService().setStudentSlots(caio.id, a.id, [], STUDENT);
-  const status = async (id: string) =>
-    (await prisma.appointment.findUniqueOrThrow({ where: { id } })).status;
-  assert.equal(await status(keep.id), "BOOKED");
-  assert.equal(await status(drop.id), "CANCELLED");
+  assert.equal(await statusOf(keep.id), "BOOKED");
+  assert.equal(await statusOf(drop.id), "CANCELLED");
   await sweep.run();
   assert.equal(await caio.left(), 4);
+}
+
+// Lembrete e respostas: cada botão age na reserva dele, e só nela
+async function replies() {
+  const a = await newAcademy(); // prazo de 4h
+  const ana = await newStudent(a);
+  const next = await book(a, ana.id, 6 * HOUR);
+  const later = await book(a, ana.id, 9 * HOUR);
+
+  // Trocou de telefone depois de reservar: o lembrete vai para o de agora
+  const phone = newPhone();
+  await prisma.student.update({ where: { id: ana.id }, data: { phone } });
+  await addJob(a, "PRESENCE_CONFIRMATION", { relatedId: later.id });
+  await processDueJobs();
+  const when = await classTime(later.classSessionId);
+  const until = await classTime(later.classSessionId, 4);
+  const [confirm, cancel] = [`confirm:${later.id}`, `cancel:${later.id}`];
+  assert.deepEqual(
+    templates.find((t) => t.to === "55" + phone),
+    {
+      to: "55" + phone,
+      name: "class_reminder",
+      vars: ["Ana", when, `Se não puder vir, cancele sem custo até ${until}.`],
+      buttons: [confirm, cancel],
+    },
+  );
+
+  // Dentro do prazo: confirma (uma vez só) e cancela a do lembrete, sem mexer na próxima
+  assert.equal(
+    await tap(a.id, phone, confirm),
+    `Presença confirmada na aula de ${when}! Se não puder vir, cancele sem custo até ${until}.`,
+  );
+  assert.match((await tap(a.id, phone, confirm))!, /já está confirmada/);
+  assert.equal(
+    await prisma.appointmentEvent.count({
+      where: { appointmentId: later.id, type: "CONFIRMED" },
+    }),
+    1,
+  );
+  assert.equal(
+    await tap(a.id, phone, cancel),
+    `Sua reserva na aula de ${when} foi cancelada.`,
+  );
+  assert.equal(await statusOf(later.id), "CANCELLED");
+  assert.equal(await statusOf(next.id), "BOOKED");
+  assert.equal(await ana.left(), 5);
+  assert.match((await tap(a.id, phone, confirm))!, /já não está ativa/);
+
+  // Reservou a mesma aula de novo: o lembrete antigo vale para a reserva atual
+  const again = await prisma.appointment.create({
+    data: { academyId: a.id, studentId: ana.id, classSessionId: later.classSessionId },
+  });
+  assert.match((await tap(a.id, phone, confirm))!, /Presença confirmada/);
+  assert.equal(await statusOf(again.id), "CONFIRMED");
+  assert.equal(await statusOf(later.id), "CANCELLED");
+
+  // Fora do prazo: pergunta antes, e sem o segundo toque nada muda
+  const bia = await newStudent(a);
+  const soon = await book(a, bia.id, 3 * HOUR);
+  const question = await tap(a.id, bia.phone, `cancel:${soon.id}`);
+  assert.ok(question!.includes(`acabou em ${await classTime(soon.classSessionId, 4)}`));
+  assert.deepEqual(asked, [
+    { id: `cancel-late:${soon.id}`, title: "Cancelar mesmo assim" },
+    { id: `confirm:${soon.id}`, title: "Manter minha aula" },
+  ]);
+  assert.ok(asked.every((b) => b.title.length <= 20)); // limite da Meta
+  assert.equal(await statusOf(soon.id), "BOOKED");
+  assert.equal(await bia.left(), 5);
+  assert.match((await tapReply(a.id, bia.phone, `confirm:${soon.id}`))!, /confirmada.*Até lá!$/);
+  assert.equal(await statusOf(soon.id), "CONFIRMED");
+  assert.match(
+    (await tapReply(a.id, bia.phone, `cancel-late:${soon.id}`))!,
+    /foi cancelada\. O crédito desta aula foi usado\.$/,
+  );
+  assert.equal(await statusOf(soon.id), "CANCELLED");
+  assert.equal(await bia.left(), 4);
+  await sweep.run();
+  assert.equal(await bia.left(), 4); // o worker não cobra de novo
+
+  // Lembrete de dias atrás: avisa e não mexe em nada
+  const past = await book(a, ana.id, -48 * HOUR);
+  for (const action of ["confirm", "cancel", "cancel-late"])
+    assert.match((await tap(a.id, phone, `${action}:${past.id}`))!, /já começou/);
+  assert.equal(await statusOf(past.id), "BOOKED");
+
+  // Telefone: sem o 9 é o mesmo; mãe e filha com o mesmo número, vale a dona da reserva; outro número não mexe
+  const caio = await newStudent(a);
+  await prisma.student.update({ where: { id: caio.id }, data: { phone } });
+  const his = await book(a, caio.id, 7 * HOUR);
+  const without9 = phone.slice(0, 2) + phone.slice(3);
+  await tap(a.id, without9, `cancel:${his.id}`);
+  assert.equal(await statusOf(his.id), "CANCELLED");
+  assert.match((await tap(a.id, bia.phone, `cancel:${next.id}`))!, /use os botões/);
+  const other = await newAcademy();
+  assert.match((await tap(other.id, phone, `cancel:${next.id}`))!, /use os botões/);
+
+  // Lembrete antigo (sem a reserva no botão) e texto digitado: orientam ou ficam na conversa
+  assert.match((await tap(a.id, phone, "Cancelar"))!, /use os botões/);
+  assert.match((await type(a.id, phone, " Cancelar "))!, /use os botões/);
+  for (const body of ["não", "sim", "1", "2", `cancel:${next.id}`])
+    assert.equal(await type(a.id, phone, body), undefined);
+  assert.equal(await type(a.id, newPhone(), "cancelar"), undefined); // não é aluno
+  assert.equal(await statusOf(next.id), "BOOKED");
+
+  // Deu erro no meio: ainda assim responde
+  const original = AppointmentService.prototype.cancel;
+  AppointmentService.prototype.cancel = async () => {
+    throw new Error("erro de propósito (faz parte do teste)");
+  };
+  assert.match((await tap(a.id, phone, `cancel:${next.id}`))!, /Não consegui concluir/);
+  AppointmentService.prototype.cancel = original;
+}
+
+// Vários eventos no mesmo webhook, com um quebrado no meio, e o motivo da falha de entrega no log
+async function webhookBatch() {
+  const a = await newAcademy();
+  const ana = await newStudent(a);
+  const [one, two] = [await book(a, ana.id, 6 * HOUR), await book(a, ana.id, 8 * HOUR)];
+  const change = (value: object) => ({
+    value: { metadata: { phone_number_id: a.id }, ...value },
+  });
+  const press = (id: string) =>
+    change({
+      messages: [
+        {
+          id: randomUUID(),
+          from: "55" + ana.phone,
+          type: "button",
+          button: { payload: `cancel:${id}`, text: "Cancelar" },
+        },
+      ],
+    });
+  const failed = change({
+    statuses: [{ id: "wamid.x", status: "failed", errors: [{ code: 131042, title: "Pagamento" }] }],
+  });
+  const body = JSON.stringify({
+    entry: [
+      { changes: [press(one.id), change({ messages: [{}] })] },
+      { changes: [failed, press(two.id)] },
+    ],
+  });
+
+  process.env.WHATSAPP_APP_SECRET = "teste";
+  const signature =
+    "sha256=" + createHmac("sha256", "teste").update(body).digest("hex");
+  const logs: string[] = [];
+  const original = console.error;
+  console.error = (...args) => logs.push(args.join(" "));
+  const res = await webhook(
+    new Request("http://localhost", {
+      method: "POST",
+      body,
+      headers: { "x-hub-signature-256": signature },
+    }),
+  ).finally(() => (console.error = original));
+
+  assert.equal(res.status, 200);
+  assert.equal(await statusOf(one.id), "CANCELLED");
+  assert.equal(await statusOf(two.id), "CANCELLED");
+  assert.ok(logs.some((l) => l.includes("erro no evento")));
+  assert.ok(logs.some((l) => l.includes("131042 Pagamento")));
 }
 
 async function notice() {
@@ -295,6 +472,8 @@ async function notice() {
 async function main() {
   await queue();
   await credits();
+  await replies();
+  await webhookBatch();
   await notice();
   console.log("worker: ok");
 }
