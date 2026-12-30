@@ -12,6 +12,7 @@ import { AppointmentService } from "@/server/services/AppointmentService";
 import { CreditSweepService } from "@/server/services/CreditSweepService";
 import { DashboardService } from "@/server/services/DashboardService";
 import { RecurrenceService } from "@/server/services/RecurrenceService";
+import { StudentAppointmentService } from "@/server/services/StudentAppointmentService";
 import { whatsapp } from "@/server/whatsapp";
 import { handleWebhookValue } from "@/server/whatsapp/inbound";
 import { InboundMessage, ReplyButton } from "@/server/whatsapp/types";
@@ -456,6 +457,48 @@ async function webhookBatch() {
   assert.ok(logs.some((l) => l.includes("131042 Pagamento")));
 }
 
+// Todos os créditos presos: a aula nova entra se o aluno cancelar uma reserva, antes ou depois da última
+async function swap() {
+  const portal = new StudentAppointmentService();
+  const a = await newAcademy();
+  const s = await newStudent(a, 2); // pacote vale 30 dias
+  const DAY = 24 * HOUR;
+  const first = await book(a, s.id, 5 * DAY);
+  const last = await book(a, s.id, 10 * DAY);
+  const session = async (ms: number) =>
+    (
+      await prisma.classSession.create({
+        data: { academyId: a.id, professorId: a.professorId, name: "Nova", capacity: 9, startAt: inMs(ms) },
+      })
+    ).id;
+
+  const middle = await session(7 * DAY);
+  const after = await session(15 * DAY);
+  const expired = await session(40 * DAY);
+  for (const id of [middle, after]) {
+    const p = await portal.preview(s.id, a.id, id);
+    assert.equal(p.covered, true);
+    assert.deepEqual(p.options.map((o) => o.id), [last.id, first.id]);
+  }
+  assert.deepEqual(await portal.preview(s.id, a.id, expired), { covered: false, options: [] });
+
+  // Sem escolher, ou se trocar não resolve: recusa e não cancela nada
+  await assert.rejects(portal.book(s.id, a.id, after), /Sem crédito/);
+  await assert.rejects(portal.book(s.id, a.id, expired, last.id), /não libera crédito/);
+  const stranger = await book(a, (await newStudent(a)).id, 6 * DAY);
+  await assert.rejects(portal.book(s.id, a.id, after, stranger.id), /não libera crédito/);
+  for (const x of [first, last, stranger]) assert.equal(await statusOf(x.id), "BOOKED");
+
+  // Troca a primeira pela aula depois da última: segue com 2 reservas e nenhum crédito gasto
+  const booked = await portal.book(s.id, a.id, after, first.id);
+  const old = await prisma.appointment.findUniqueOrThrow({ where: { id: first.id } });
+  assert.equal(old.status, "CANCELLED");
+  assert.equal(old.cancelReason, CancelReason.CREDIT_USED);
+  assert.equal(await statusOf(booked.id), "BOOKED");
+  assert.equal(await statusOf(last.id), "BOOKED");
+  assert.equal(await s.left(), 2);
+}
+
 async function notice() {
   const a = await newAcademy();
   const late = async () =>
@@ -474,6 +517,7 @@ async function main() {
   await credits();
   await replies();
   await webhookBatch();
+  await swap();
   await notice();
   console.log("worker: ok");
 }

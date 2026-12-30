@@ -85,20 +85,25 @@ export class AppointmentService {
     if (duplicate)
       throw new AppError("Aluno já está agendado para essa aula", 409);
 
-    // Cobertura: precisa existir credito de um pacote valido na data da aula
+    // Cobertura: precisa existir credito de um pacote valido na data da aula, livre ou de uma
+    // reserva que o aluno aceite cancelar (antes ou depois desta: quem escolhe é ele)
     const check = await creditService.checkNewReservation(
       data.studentId,
       academyId,
       session.startAt,
     );
-    if (!check.covered)
-      throw new AppError("Sem credito para esta data. Renove seu pacote.", 409);
-
-    if (check.displaced.length > 0) {
-      // A nova reserva tiraria a cobertura de outra: quem escolhe qual saí é o aluno.
+    if (!check.covered || check.displaced.length > 0) {
       if (!opts.releaseAppointmentId)
         throw new AppError(
-          "Esta aula vai usar o crédito de outra reserva. Escolha qual cancelar.",
+          check.covered
+            ? "Esta aula vai usar o crédito de outra reserva. Escolha qual cancelar."
+            : "Sem crédito para esta data. Renove seu pacote.",
+          409,
+        );
+      // Confere antes de cancelar: senão o aluno perderia a reserva e ficaria sem a aula nova
+      if (!check.releasable.includes(opts.releaseAppointmentId))
+        throw new AppError(
+          "A reserva escolhida não libera crédito para esta aula. Escolha outra.",
           409,
         );
       await this.release(

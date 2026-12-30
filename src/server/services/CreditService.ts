@@ -1,4 +1,4 @@
-import { coveredIds } from "@/lib/coverage";
+import { coveredIds, releasableIds } from "@/lib/coverage";
 import { AppointmentRepository } from "../repositories/AppointmentRepository";
 import { StudentPackageRepository } from "../repositories/StudentPackageRepository";
 
@@ -20,6 +20,7 @@ export class CreditService {
   }
 
   // "E se eu reservar uma aula nesta data?" -> ela fica coberta ? alguma outra perde a cobertura?
+  // releasable: reservas que o aluno pode cancelar para pagar a nova
   async checkNewReservation(
     studentId: string,
     academyId: string,
@@ -34,6 +35,7 @@ export class CreditService {
     return {
       covered: after.has("new"),
       displaced: [...before].filter((id) => !after.has(id)),
+      releasable: releasableIds(pkgs, reservations, startAt),
     };
   }
 }

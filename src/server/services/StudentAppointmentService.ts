@@ -151,7 +151,7 @@ export class StudentAppointmentService {
     });
   }
 
-  // Antes de reservar: a aula fica coberta? Se tirar a cobertura de outra, quais o aluno pode liberar
+  // Antes de reservar: tem crédito livre? Se não, quais reservas o aluno pode cancelar para usar o crédito
   async preview(studentId: string, academyId: string, classSessionId: string) {
     const session = await this.findBookable(classSessionId, academyId);
 
@@ -160,10 +160,11 @@ export class StudentAppointmentService {
       academyId,
       session.startAt,
     );
-    if (!check.covered || !check.displaced.length)
-      return { covered: check.covered, options: [] };
+    if (check.covered && !check.displaced.length)
+      return { covered: true, options: [] };
+    if (!check.releasable.length) return { covered: false, options: [] };
 
-    // Qualquer reserva pendente libera um crédito a mais distante vem primeiro (é a sugestão)
+    // A mais distante vem primeiro (é a sugestão)
     const pending = await appointmentRepository.listPendingByStudent(
       studentId,
       academyId,
@@ -171,6 +172,7 @@ export class StudentAppointmentService {
     return {
       covered: true,
       options: pending
+        .filter((p) => check.releasable.includes(p.id))
         .map((p) => ({
           id: p.id,
           startAt: p.classSession.startAt,

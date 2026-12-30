@@ -25,3 +25,23 @@ export function coveredIds(
   }
   return covered;
 }
+
+// Quais reservas, se canceladas, pagam uma aula nova em startAt sem descobrir nenhuma outra.
+// Vazio = trocar não resolve (sem crédito, ou o pacote não vale na data nova)
+export function releasableIds(
+  packages: CoveragePackage[],
+  reservations: CoverageReservation[],
+  startAt: Date,
+) {
+  const before = coveredIds(packages, reservations);
+  return reservations
+    .filter((r) => {
+      const others = reservations.filter((o) => o.id !== r.id);
+      const after = coveredIds(packages, [...others, { id: "new", startAt }]);
+      return (
+        after.has("new") &&
+        others.every((o) => !before.has(o.id) || after.has(o.id))
+      );
+    })
+    .map((r) => r.id);
+}
