@@ -8,6 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "worker": "tsx src/worker/index.ts",
+    "dev:banco": "docker compose -f docker-compose.dev.yml up -d --wait && node --env-file=dev.env node_modules/prisma/build/index.js migrate deploy && node --env-file=dev.env --import tsx prisma/seed-dev.ts",
+    "dev:local": "node scripts/dev-local.cjs",
+    "worker:local": "node --env-file=dev.env --import tsx src/worker/index.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {
